@@ -63,6 +63,9 @@ button,.btn{font:inherit;font-size:18px;font-weight:700;cursor:pointer;min-heigh
 button:hover{background:var(--ink-press);border-color:var(--ink-press)}
 button.ghost,.btn.ghost{background:transparent;color:var(--ink)}
 button.ghost:hover{background:var(--hover);color:var(--ink)}
+/* light/dark switch: the label and icon name the mode you'd switch TO */
+.theme-btn .i-sun,:root[data-theme=dark] .theme-btn .i-moon{display:none}
+:root[data-theme=dark] .theme-btn .i-sun{display:block}
 button.link{background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 2px;min-height:44px;font-weight:400}
 button.link:hover{background:none;text-decoration-thickness:2px}
 .actions{display:flex;gap:12px 18px;flex-wrap:wrap;align-items:center;margin:22px 0 0}

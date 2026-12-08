@@ -10,6 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bitter:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script>
+  // Apply a saved dark-mode choice before the page paints, so it doesn't flash light first.
+  try { if (localStorage.getItem('sg-tx-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -28,6 +32,11 @@
       <button type="button" data-ts="1" aria-pressed="false" aria-label="Larger text" class="t1">A+</button>
       <button type="button" data-ts="2" aria-pressed="false" aria-label="Largest text" class="t2">A++</button>
     </div>
+    <button type="button" data-act="theme" class="ghost theme-btn" id="themeBtn">
+      <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+      <span class="theme-label">Dark mode</span>
+    </button>
     <button type="button" data-act="browse" class="ghost">All programs</button>
     <button type="button" data-act="clear" class="ghost">Clear my answers</button>
   </nav>

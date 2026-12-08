@@ -71,6 +71,17 @@
   }
   try { setTextSize(+localStorage.getItem(TS_KEY) || 0); } catch (e) { setTextSize(0); }
 
+  // Light is the default; dark is a preference like text size, so "Clear my answers" leaves it alone too.
+  const THEME_KEY = 'sg-tx-theme';
+  function setTheme(dark) {
+    const root = document.documentElement;
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    const label = document.querySelector('#themeBtn .theme-label');
+    if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  setTheme(document.documentElement.dataset.theme === 'dark');
+
   const visibleQs = () => questions.filter(q => !q.show || q.show(S.a));
   const region = () => regions.find(r => r.id === S.a.region) || regions[regions.length - 1];
   const telHref = p => 'tel:' + String(p).replace(/[^0-9]/g, '').replace(/^211$/, '211');
@@ -511,6 +522,7 @@ Write down who you spoke with, the date and what they told you. If nobody answer
       case 'start': S.finished ? go('plan') : go('questions'); break;
       case 'restart': S = { a: {}, step: 0, done: {}, docs: {}, finished: false }; save(); go('questions'); break;
       case 'browse': go('browse'); break;
+      case 'theme': setTheme(document.documentElement.dataset.theme !== 'dark'); break;
       case 'back':
         if (location.hash === '#safety') { S.step = Math.max(0, S.step - 1); S.crisisSeen = false; save(); go('questions'); }
         else { S.step = Math.max(0, S.step - 1); save(); renderQ(); focusMain(); }
