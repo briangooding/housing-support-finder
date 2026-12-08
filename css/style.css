@@ -105,6 +105,7 @@ details.why p{border-left:3px solid var(--rule);padding:2px 0 2px 14px;color:var
 .opt input:checked{background:var(--ink);border-color:var(--ink)}
 .opt input:checked::after{opacity:1}
 .opt:has(input:checked){background:var(--hover)}
+.opt.picked{background:var(--hover);font-weight:700}
 .opt input:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 3px var(--sheet)}
 input[type=text],select{font:inherit;font-size:19px;width:100%;min-height:56px;padding:10px 12px;border:0;border-bottom:2px solid var(--text);border-radius:0;background:var(--hover);color:var(--text)}
 select{border:2px solid var(--text);border-radius:6px}

@@ -142,7 +142,7 @@
     let body = '';
     if (q.type === 'one' || q.type === 'many') {
       const multi = q.type === 'many';
-      body = `<p class="instr">${multi ? 'Check all that apply.' : 'Choose one.'}</p>` +
+      body = (multi ? '<p class="instr">Check all that apply, then press Next.</p>' : '') +
         `<div class="opts">${q.opts.map(([v, label], i) => {
           const checked = multi ? has(val, v) : val === v;
           return `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="${q.id}" value="${v}" ${checked ? 'checked' : ''}><span>${H(label)}</span></label>`;
@@ -169,11 +169,10 @@
             ${body}
           </fieldset>
           <div class="nav">
-            ${S.step > 0 ? '<button type="button" class="ghost" data-act="back">Back</button>' : '<button type="button" class="ghost" data-act="home">Back to start</button>'}
+            ${S.step > 0 ? '<button type="button" class="ghost" data-act="back">Back</button>' : '<button type="button" class="ghost" data-act="home">Back</button>'}
             <div class="right">
               ${canSpeak ? '<button type="button" class="link" data-act="speak">Read aloud</button>' : ''}
-              <button type="button" class="link" data-act="skip">Skip this question</button>
-              <button type="submit" id="nextBtn">${S.step === qs.length - 1 ? 'See my plan' : 'Next'}</button>
+              ${q.type === 'one' ? '' : `<button type="submit" id="nextBtn">${S.step === qs.length - 1 ? 'See my plan' : 'Next'}</button>`}
             </div>
           </div>
         </form>
@@ -182,8 +181,23 @@
 
     const form = document.getElementById('qform');
     form.addEventListener('submit', e => { e.preventDefault(); collect(q); next(); });
-    // No auto-advance: older users and anyone with a tremor need to see their choice
-    // and confirm it with Next, rather than being moved on by a stray tap.
+    // One-answer questions move on as soon as an option is tapped: one less button
+    // to find. A short pause lets the person see their choice land, and Back undoes
+    // a stray tap. Only real taps and clicks advance (e.detail > 0); arrow keys just
+    // move the selection, and keyboard users press Enter to go on.
+    if (q.type === 'one') {
+      let moving = false;
+      form.querySelectorAll('input').forEach(inp => inp.addEventListener('click', e => {
+        if (!e.detail || moving) return;
+        moving = true;
+        form.querySelectorAll('.opt').forEach(o => o.classList.toggle('picked', o.contains(inp)));
+        setTimeout(() => { collect(q); next(); }, 350);
+      }));
+      // With no Next button, browsers won't submit on Enter from a radio, so do it here.
+      form.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.type === 'radio' && form.querySelector('input:checked')) { e.preventDefault(); collect(q); next(); }
+      });
+    }
     if (q.type === 'many') {
       // "None" / "not sure" style answers clear the others, and vice versa.
       const exclusive = v => v === 'none' || v === 'unsure';
@@ -332,9 +346,9 @@ Write down who you spoke with, the date and what they told you. If nobody answer
     const q = id => questions.find(x => x.id === id);
     const lbl = (id, v) => { const o = (q(id).opts || []).find(o => o[0] === v); return o ? T(o[1], a) : ''; };
     const out = [];
-    if (a.age) out.push('age ' + lbl('age', a.age).toLowerCase());
+    if (a.age && a.age !== 'unsure') out.push('age ' + lbl('age', a.age).toLowerCase());
     if (a.region) out.push(g.name.split(' / ').pop());
-    if (a.housing) out.push(lbl('housing', a.housing).split(' (')[0].toLowerCase());
+    if (a.housing && a.housing !== 'unsure') out.push(lbl('housing', a.housing).split(' (')[0].toLowerCase());
     return out.length ? 'Based on your answers: ' + out.join('; ') + '.' : '';
   }
 
@@ -500,11 +514,6 @@ Write down who you spoke with, the date and what they told you. If nobody answer
         if (location.hash === '#safety') { S.step = Math.max(0, S.step - 1); S.crisisSeen = false; save(); go('questions'); }
         else { S.step = Math.max(0, S.step - 1); save(); renderQ(); focusMain(); }
         break;
-      case 'skip': {
-        const q = visibleQs()[S.step];
-        if (q && q.id === 'safety') { toast('Please answer this one. It helps keep everyone safe.'); break; }
-        next(); break;
-      }
       case 'resume': go('questions'); break;
       case 'speak': {
         const legend = document.querySelector('legend');
