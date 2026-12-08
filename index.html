@@ -3,26 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Steady Ground Texas</title>
-<meta name="claude:search" content="A guided questionnaire that helps families and friends in Texas, especially caregivers of older adults, find subsidized housing, help at home, mental health services and money help for someone living with a mental illness. You answer one simple question at a time and get a personalised plan with first steps, reasons each program may fit, phone numbers and a call script. Warm teal and marigold design with a small house illustration; works like a benefits screener or resource navigator.">
-<meta name="description" content="Find housing, help at home, mental health care and financial help in Texas — including for older adults — for someone living with a mental illness. Free, private, no sign-up.">
+<title>Housing Support Finder</title>
+<meta name="claude:search" content="A guided questionnaire that helps families and friends in Texas, especially caregivers of older adults, find subsidized housing, help at home, mental health services and money help for someone living with a mental illness. You answer one simple question at a time and get a personalised plan with first steps, reasons each program may fit, phone numbers and a call script. Styled like a caseworker’s resource folder: a white sheet on manila, coloured divider tabs per topic and highlighter marks on the strongest matches; works like a benefits screener or resource navigator.">
+<meta name="description" content="Find housing, help at home, mental health care and financial help in Texas for someone living with a mental illness. Built for older adults and the people helping them. Free and private, with no sign-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bitter:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <div class="crisis" role="region" aria-label="Crisis help">
-  <p><strong>In danger right now?</strong> Call or text <a href="tel:988">988</a> (Suicide &amp; Crisis Lifeline, 24/7). For a medical emergency call <a href="tel:911">911</a>.</p>
+  <p><strong>In danger right now?</strong> Call or text <a href="tel:988">988</a>, any time. For a medical emergency, call <a href="tel:911">911</a>.</p>
 </div>
 
+<div class="sheet">
 <header class="top">
-  <a class="brand" href="#" data-act="home" aria-label="Steady Ground Texas, home">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="currentColor"/><rect x="13" y="18" width="6" height="10" rx="1" fill="#f2a516"/></svg>
-    <span>Steady Ground <em>Texas</em></span>
-  </a>
+  <a class="brand" href="#" data-act="home">Housing Support Finder<small>Tarrant County and the rest of Texas</small></a>
   <nav class="topnav" aria-label="Main">
     <div class="tsize" role="group" aria-label="Text size">
       <span>Text size</span>
@@ -30,20 +28,21 @@
       <button type="button" data-ts="1" aria-pressed="false" aria-label="Larger text" class="t1">A+</button>
       <button type="button" data-ts="2" aria-pressed="false" aria-label="Largest text" class="t2">A++</button>
     </div>
-    <button type="button" data-act="browse">Browse all help</button>
+    <button type="button" data-act="browse" class="ghost">All programs</button>
     <button type="button" data-act="clear" class="ghost">Clear my answers</button>
   </nav>
 </header>
 
 <main id="main" tabindex="-1">
-  <noscript><p class="band">This guide needs JavaScript turned on. You can still call <strong>2-1-1</strong> (Texas information &amp; referral) or <strong>988</strong> for help.</p></noscript>
+  <noscript><p class="pad">This page needs JavaScript. You can still call 2-1-1 for local help, or 988 in a crisis.</p></noscript>
   <div id="view"></div>
 </main>
 
-<footer class="foot band">
-  <p><strong>Private by design.</strong> Your answers stay in this browser only. Nothing is sent anywhere. Use “Clear my answers” on a shared computer.</p>
-  <p>This guide gives general information, not legal or medical advice, and cannot promise eligibility. Programs, waitlists and phone numbers change — always confirm with the program. Information reviewed December 2026.</p>
+<footer class="foot">
+  <p>Your answers stay in this browser. Nothing is sent anywhere. On a shared computer, use “Clear my answers” when you finish.</p>
+  <p>This is general information, not legal or medical advice, and it can’t promise anyone will qualify. Programs, waitlists and phone numbers change, so confirm with each program. Last checked December 2026.</p>
 </footer>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

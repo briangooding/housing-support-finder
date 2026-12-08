@@ -1,4 +1,4 @@
-# Steady Ground Texas
+# Housing Support Finder
 
 A free, private, guided web app that helps families, friends and caseworkers find
 **subsidized or supportive housing, help at home, mental health care and financial relief in Texas**
@@ -68,6 +68,23 @@ Nearby counties are grouped under North Texas (Pecan Valley Centers, Helen Farab
   so the family knows exactly what to ask for when they call.
 - **Accessible by default.** Atkinson Hyperlegible font (designed for low vision), 48px+ touch
   targets, real form controls, focus management, reduced-motion support, light and dark mode.
+
+## How it looks, and why
+
+The design is based on a caseworker's paper resource folder, because that is what
+families already use to sort this kind of help:
+
+- **Manila folder and a white sheet.** It looks like a paper you could print and bring
+  to an appointment, which is how many older users will actually use it.
+- **Colored divider tabs per topic** (housing, care, income, bills, legal, caregiver).
+  The same color marks the topic in the side rail, the section heading and each entry,
+  so people can find their place again after looking away.
+- **A yellow highlighter on the strongest matches**, the way a caseworker marks up a list.
+- **Two typefaces:** Bitter for headings and Atkinson Hyperlegible for body text. Atkinson
+  Hyperlegible was designed by the Braille Institute for low-vision readers, so similar
+  letters and numbers are easy to tell apart.
+- **Plain and quiet:** no animation, gradients, badges or arrows; large, square buttons that
+  say exactly what they do; blue "ballpoint pen" links that always look like links.
 
 ## Run it
 
