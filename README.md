@@ -74,17 +74,19 @@ Nearby counties are grouped under North Texas (Pecan Valley Centers, Helen Farab
 The design is based on a caseworker's paper resource folder, because that is what
 families already use to sort this kind of help:
 
-- **Manila folder and a white sheet.** It looks like a paper you could print and bring
+- **Grey folder and a white sheet.** It looks like a paper you could print and bring
   to an appointment, which is how many older users will actually use it.
-- **Colored divider tabs per topic** (housing, care, income, bills, legal, caregiver).
-  The same color marks the topic in the side rail, the section heading and each entry,
-  so people can find their place again after looking away.
-- **A yellow highlighter on the strongest matches**, the way a caseworker marks up a list.
+- **Black and white only.** Black text on white gives the highest possible contrast, which
+  matters for aging eyes, and it prints cleanly on any printer. With no color to carry
+  meaning, every topic has a black divider tab and a plain-text label, so nothing depends on
+  telling colors apart (this also helps people with color blindness).
+- **Grey highlighter on the strongest matches**, the way a caseworker marks up a list.
+- **Emergency help stands out by weight, not color:** the 988 bar is solid black with a heavy rule.
 - **Two typefaces:** Bitter for headings and Atkinson Hyperlegible for body text. Atkinson
   Hyperlegible was designed by the Braille Institute for low-vision readers, so similar
   letters and numbers are easy to tell apart.
 - **Plain and quiet:** no animation, gradients, badges or arrows; large, square buttons that
-  say exactly what they do; blue "ballpoint pen" links that always look like links.
+  say exactly what they do; underlined links that always look like links.
 
 ## Run it
 

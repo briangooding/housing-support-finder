@@ -2,7 +2,7 @@
   Housing Support Finder — stylesheet
 
   The idea: the resource folder a caseworker hands a family. A white sheet sits
-  on a manila folder; each topic gets a coloured divider tab; strong matches are
+  on a manila folder; each topic gets a divider tab; strong matches are
   marked with a highlighter, the way a person would mark up a printed list.
 
   Type: Bitter (a sturdy slab serif drawn for screens) for headings,
@@ -11,23 +11,23 @@
 */
 :root{
   color-scheme:light dark;
-  --manila:light-dark(#e6cf9b,#2a2419);
-  --manila-edge:light-dark(#c9ad6c,#4a3f2a);
-  --sheet:light-dark(#ffffff,#1c1b18);
-  --text:light-dark(#23252a,#e9e6df);
-  --muted:light-dark(#5a5d64,#b3ada1);
-  --ink:light-dark(#1d3a8a,#9db8f5);          /* ballpoint blue */
-  --ink-press:light-dark(#152c6b,#bfd0fa);
-  --on-ink:light-dark(#ffffff,#10172a);
-  --rule:light-dark(#dcd6c8,#3a362e);
-  --hover:light-dark(#faf3e2,#26231d);
-  --hl:light-dark(#fff27a,rgba(255,235,90,.30)); /* highlighter */
-  --red:light-dark(#a3221b,#ff8f86);
-  --focus:light-dark(#d14d00,#ffb36b);
+  --manila:light-dark(#d9d9d9,#2b2b2b);        /* the folder: mid grey */
+  --manila-edge:light-dark(#8c8c8c,#5c5c5c);
+  --sheet:light-dark(#ffffff,#141414);
+  --text:light-dark(#000000,#f5f5f5);
+  --muted:light-dark(#4d4d4d,#bdbdbd);
+  --ink:light-dark(#000000,#ffffff);            /* links, buttons, tabs: pure black/white */
+  --ink-press:light-dark(#333333,#d0d0d0);
+  --on-ink:light-dark(#ffffff,#000000);
+  --rule:light-dark(#bfbfbf,#444444);
+  --hover:light-dark(#efefef,#242424);
+  --hl:light-dark(#d4d4d4,rgba(255,255,255,.28)); /* highlighter: grey */
+  --red:light-dark(#000000,#ffffff);            /* alerts: heavy black borders */
+  --focus:light-dark(#000000,#ffffff);
 
-  /* divider tab colours, one per topic */
-  --t-crisis:#a3221b; --t-housing:#8f3b2b; --t-care:#2b5ea7; --t-money:#2e6a43;
-  --t-daily:#a8740f; --t-work:#55606b; --t-legal:#6a3f78; --t-family:#2a7680; --t-papers:#6b6457;
+  /* divider tabs: one colour for all; the label says the topic */
+  --t-crisis:var(--ink); --t-housing:var(--ink); --t-care:var(--ink); --t-money:var(--ink);
+  --t-daily:var(--ink); --t-work:var(--ink); --t-legal:var(--ink); --t-family:var(--ink); --t-papers:var(--ink);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -41,14 +41,14 @@ h3{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 8px}
 p{margin:0 0 14px;max-width:66ch}
 a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 3px var(--sheet)}
 [tabindex="-1"]:focus{outline:none}
 .skip{position:absolute;left:-999px;top:0;background:var(--ink);color:var(--on-ink);padding:10px 14px;z-index:20}
 .skip:focus{left:8px;top:8px}
 .ph{font-weight:700;white-space:nowrap}
 
 /* ---------- the sheet on the folder ---------- */
-.crisis{background:#a3221b;color:#fff;padding:9px 20px;font-size:16px;position:sticky;top:0;z-index:10;text-align:center}
+.crisis{background:#000;color:#fff;border-bottom:4px solid #fff;outline:2px solid #000;padding:9px 20px;font-size:16px;position:sticky;top:0;z-index:10;text-align:center}
 .crisis p{margin:0 auto;max-width:none}
 .crisis a{color:#fff;font-weight:700;white-space:nowrap}
 .sheet{max-width:1120px;margin:28px auto 40px;background:var(--sheet);box-shadow:0 0 0 1px var(--manila-edge),7px 7px 0 var(--manila-edge)}
@@ -109,7 +109,7 @@ details.why p{border-left:3px solid var(--rule);padding:2px 0 2px 14px;color:var
 .opt input:checked{background:var(--ink);border-color:var(--ink)}
 .opt input:checked::after{opacity:1}
 .opt:has(input:checked){background:var(--hover)}
-.opt input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.opt input:focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 3px var(--sheet)}
 input[type=text],select{font:inherit;font-size:19px;width:100%;min-height:56px;padding:10px 12px;border:0;border-bottom:2px solid var(--text);border-radius:0;background:var(--hover);color:var(--text)}
 select{border:2px solid var(--text);border-radius:6px}
 input[type=text]:focus,select:focus{outline:3px solid var(--focus);outline-offset:2px}
@@ -151,7 +151,7 @@ mark,.hl{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 88%,
 
 .section{margin-top:44px}
 .divider{display:flex;align-items:flex-end;gap:12px;border-bottom:4px solid var(--tab);margin:0 0 4px;padding:0}
-.divider span{background:var(--tab);color:#fff;font-size:20px;padding:8px 18px 6px;border-radius:8px 8px 0 0}
+.divider span{background:var(--tab);color:var(--on-ink);font-size:20px;padding:8px 18px 6px;border-radius:8px 8px 0 0}
 .divider small{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:400;font-size:15px;color:var(--muted);margin-left:auto;padding-bottom:6px}
 .entry{padding:22px 0 20px;border-bottom:1px solid var(--rule)}
 .entry.done h3{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
@@ -183,7 +183,7 @@ mark,.hl{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 88%,
 .tips li{margin-bottom:10px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}
 .filters button{min-height:44px;font-size:16px;padding:6px 14px;border-color:var(--tab,var(--ink));color:var(--text);background:transparent}
-.filters button[aria-pressed=true]{background:var(--tab,var(--ink));border-color:var(--tab,var(--ink));color:#fff}
+.filters button[aria-pressed=true]{background:var(--tab,var(--ink));border-color:var(--tab,var(--ink));color:var(--on-ink)}
 
 .foot{border-top:2px solid var(--text);padding:22px 40px;color:var(--muted);font-size:16px}
 .foot p{max-width:80ch}
