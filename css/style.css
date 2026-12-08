@@ -202,3 +202,28 @@ input[type=text]:focus,select:focus{border-color:var(--teal);outline:none;box-sh
 }
 @media(max-width:600px){.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.filters button{flex:none}}
 [tabindex="-1"]:focus{outline:none}
+
+/* ---------- older-adult accessibility ---------- */
+/* Larger base type: easier for older eyes without needing to zoom. */
+body{font-size:18px}
+.opt{font-size:18px;min-height:64px}
+/* Text-size control. zoom scales everything together (text, buttons, spacing), so layouts keep their proportions. */
+html.ts-1 body{zoom:1.15}
+html.ts-2 body{zoom:1.32}
+.tsize{display:flex;align-items:center;gap:4px;margin-right:6px}
+.tsize span{font-size:14px;color:var(--muted);margin-right:4px}
+.tsize button{min-width:48px;padding:6px 10px;background:transparent;color:var(--ink);border-color:var(--line);font-size:16px}
+.tsize button.t1{font-size:19px}.tsize button.t2{font-size:22px}
+.tsize button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.talk{background:var(--teal-2);padding-block:22px}
+.talk h2{font-size:24px;margin-bottom:6px}
+.talk p{margin:0;font-size:18px}
+.talk .ph,.local .ph,.contact .ph{font-size:1.05em}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge.local-badge{background:var(--gold);color:var(--gold-ink)}
+@media(max-width:600px){
+  body{font-size:17px}
+  .tsize span{display:none}
+  .tsize button{min-width:44px;min-height:44px}
+}
+@media print{.tsize,.talk{display:none!important}}

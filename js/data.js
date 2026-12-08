@@ -22,8 +22,24 @@ window.SG = (function () {
       atRisk: a.housing === 'atrisk' || has(a.press, 'rent'),
       inInst: a.housing === 'inst',
       adult: a.age && a.age !== 'u18',
-      age1861: a.age === '18-24' || a.age === '25-61',
-      older: a.age === '62+',
+      age1861: ['18-24', '25-59', '60-61'].includes(a.age),
+      older: ['62-64', '65+'].includes(a.age),          // 62+: senior housing, early Social Security
+      older60: ['60-61', '62-64', '65+'].includes(a.age), // 60+: Area Agency on Aging, senior SNAP, legal hotline
+      older65: a.age === '65+',                          // 65+: Medicare, SSI without proving disability, tax freeze
+      adl: (a.adl || []).filter(v => v !== 'none').length > 0,
+      adlCare: any(a.adl, ['personal', 'meals', 'falls']),
+      adlMeals: has(a.adl, 'meals'),
+      memory: has(a.adl, 'memory'),
+      medsHelp: has(a.adl, 'meds'),
+      senses: has(a.adl, 'senses'),
+      falls: has(a.adl, 'falls'),
+      owns: a.own === 'yes',
+      higherInc: a.amt === '2to3' || a.amt === 'gt3',
+      fewAssets: a.assets === 'lt2k',
+      someAssets: a.assets === '2to10' || a.assets === 'gt10',
+      ss: has(inc, 'ss'),
+      alf: a.inst === 'alf',
+      tarrant: a.region === 'tarrant',
       youngAdult: a.age === '18-24',
       smi: has(a.cond, 'smi'),
       smiMaybe: has(a.cond, 'smi') || has(a.cond, 'unsure') || !(a.cond && a.cond.length),
@@ -52,7 +68,7 @@ window.SG = (function () {
       jail: has(a.hist, 'jail') || a.inst === 'jail',
       foster: has(a.hist, 'foster'),
       stateHosp: a.inst === 'statehosp' || a.inst === 'recentstate',
-      nursing: a.inst === 'nursing',
+      nursing: a.inst === 'nursing' || a.inst === 'alf',
       canWork: ['support', 'later', 'struggle', 'lost'].includes(a.work),
       unable: a.work === 'unable',
       lostJob: a.work === 'lost',
@@ -71,28 +87,31 @@ window.SG = (function () {
      ce   = the local homeless response system / coordinated entry.
      Crisis numbers are each authority's 24/7 line. */
   const DIRECTORY = 'https://resources.hhs.texas.gov/directories/lmha';
+  const AGING = { name: 'Your Area Agency on Aging / Aging & Disability Resource Center', phone: '1-855-937-2372', url: 'https://www.hhs.texas.gov/services/aging/long-term-care/aging-disability-resource-centers' };
   const THN = { name: 'Texas Homeless Network (Balance of State)', url: 'https://www.thn.org', note: 'Covers most counties outside the big cities. Ask 2-1-1 for the coordinated entry point in your county.' };
 
   const regions = [
-    { id: 'austin', name: 'Austin / Travis County', lmha: { name: 'Integral Care', url: 'https://integralcare.org', crisis: '512-472-4357' }, ce: { name: 'ECHO — Ending Community Homelessness Coalition', url: 'https://www.austinecho.org' } },
-    { id: 'williamson', name: 'Williamson, Burnet & nearby counties', lmha: { name: 'Bluebonnet Trails Community Services', url: 'https://bbtrails.org', crisis: '1-800-841-1255' }, ce: THN },
-    { id: 'houston', name: 'Houston / Harris County', lmha: { name: 'The Harris Center for Mental Health and IDD', url: 'https://www.theharriscenter.org', crisis: '713-970-7000' }, ce: { name: 'Coalition for the Homeless of Houston/Harris County', url: 'https://www.homelesshouston.org' } },
-    { id: 'fortbend', name: 'Fort Bend & nearby counties', lmha: { name: 'Texana Center', url: 'https://www.texanacenter.com', crisis: '1-800-633-5686' }, ce: { name: 'Coalition for the Homeless (serves Fort Bend too)', url: 'https://www.homelesshouston.org' } },
-    { id: 'montgomery', name: 'Montgomery, Walker & Liberty counties', lmha: { name: 'Tri-County Behavioral Healthcare', url: 'https://www.tcbhc.org', crisis: '1-800-659-6994' }, ce: { name: 'Coalition for the Homeless (serves Montgomery too)', url: 'https://www.homelesshouston.org' } },
-    { id: 'galveston', name: 'Galveston & Brazoria counties', lmha: { name: 'The Gulf Coast Center', url: 'https://www.gulfcoastcenter.org', crisis: '1-866-729-3848' }, ce: THN },
-    { id: 'dallas', name: 'Dallas County & nearby', lmha: { name: 'North Texas Behavioral Health Authority (NTBHA)', url: 'https://www.ntbha.org', crisis: '1-866-260-8000' }, ce: { name: 'Housing Forward', url: 'https://housingforwardntx.org' } },
-    { id: 'collin', name: 'Collin County', lmha: { name: 'LifePath Systems', url: 'https://www.lifepathsystems.org', crisis: '1-877-422-5939' }, ce: { name: 'Housing Forward', url: 'https://housingforwardntx.org' } },
-    { id: 'denton', name: 'Denton County', lmha: { name: 'Denton County MHMR', url: 'https://www.dentonmhmr.org', crisis: '1-800-762-0157' }, ce: THN },
-    { id: 'tarrant', name: 'Fort Worth / Tarrant County', lmha: { name: 'My Health My Resources (MHMR) of Tarrant County', url: 'https://www.mhmrtc.org', crisis: '817-335-3022' }, ce: { name: 'Tarrant County Homeless Coalition', url: 'https://ahomewithhope.org' } },
-    { id: 'sanantonio', name: 'San Antonio / Bexar County', lmha: { name: 'The Center for Health Care Services', url: 'https://chcsbc.org', crisis: '210-223-7233' }, ce: { name: 'SARAH — South Alamo Regional Alliance for the Homeless', url: 'https://www.sarahomeless.org' } },
-    { id: 'elpaso', name: 'El Paso', lmha: { name: 'Emergence Health Network', url: 'https://ehn.org', crisis: '915-779-1800' }, ce: { name: 'Ask 2-1-1 for El Paso coordinated entry', url: 'https://www.211texas.org' } },
-    { id: 'rgv', name: 'Rio Grande Valley (Hidalgo, Cameron, Willacy)', lmha: { name: 'Tropical Texas Behavioral Health', url: 'https://www.ttbh.org', crisis: '1-877-289-7199' }, ce: THN },
-    { id: 'waco', name: 'Waco & Heart of Texas region', lmha: { name: 'Heart of Texas Behavioral Health Network', url: 'https://www.hotbhn.org', crisis: '1-866-752-3451' }, ce: THN },
-    { id: 'brazos', name: 'Bryan / College Station & Brazos Valley', lmha: { name: 'MHMR Authority of Brazos Valley', url: 'https://www.mhmrabv.org', crisis: '1-888-522-8262' }, ce: THN },
-    { id: 'beaumont', name: 'Beaumont & Southeast Texas', lmha: { name: 'Spindletop Center', url: 'https://www.spindletopcenter.org', crisis: '1-800-937-8097' }, ce: THN },
-    { id: 'lubbock', name: 'Lubbock & South Plains', lmha: { name: 'StarCare Specialty Health System', url: 'https://www.starcarelubbock.org', crisis: '806-740-1421' }, ce: THN },
-    { id: 'amarillo', name: 'Amarillo & the Panhandle', lmha: { name: 'Texas Panhandle Centers', url: 'https://www.texaspanhandlecenters.org', crisis: '1-800-692-4039' }, ce: THN },
-    { id: 'other', name: 'Somewhere else in Texas / not sure', lmha: { name: 'Find the authority for your county', url: DIRECTORY, crisis: '' }, ce: THN }
+    { id: 'tarrant', group: 'North Texas', name: 'Fort Worth / Arlington / Tarrant County', lmha: { name: 'My Health My Resources (MHMR) of Tarrant County', url: 'https://www.mhmrtarrant.org', crisis: '817-335-3022', crisis2: '1-800-866-2465' }, ce: { name: 'Tarrant County Homeless Coalition', url: 'https://ahomewithhope.org' }, aging: { name: 'Aging & Disability Resource Center of Tarrant County (with the Area Agency on Aging, United Way of Tarrant County)', phone: '855-937-2372', url: 'https://unitedwaytarrant.org/aging-disability-resource-center' } },
+    { id: 'johnson', group: 'North Texas', name: 'Johnson, Parker, Hood, Erath, Palo Pinto & Somervell counties', lmha: { name: 'Pecan Valley Centers', url: 'https://www.pecanvalley.org', crisis: '1-800-772-5987' }, ce: THN },
+    { id: 'wise', group: 'North Texas', name: 'Wise, Wichita & nearby counties', lmha: { name: 'Helen Farabee Centers', url: 'https://www.helenfarabee.org', crisis: '1-800-621-8504' }, ce: THN },
+    { id: 'austin', group: 'Other parts of Texas', name: 'Austin / Travis County', lmha: { name: 'Integral Care', url: 'https://integralcare.org', crisis: '512-472-4357' }, ce: { name: 'ECHO — Ending Community Homelessness Coalition', url: 'https://www.austinecho.org' } },
+    { id: 'williamson', group: 'Other parts of Texas', name: 'Williamson, Burnet & nearby counties', lmha: { name: 'Bluebonnet Trails Community Services', url: 'https://bbtrails.org', crisis: '1-800-841-1255' }, ce: THN },
+    { id: 'houston', group: 'Other parts of Texas', name: 'Houston / Harris County', lmha: { name: 'The Harris Center for Mental Health and IDD', url: 'https://www.theharriscenter.org', crisis: '713-970-7000' }, ce: { name: 'Coalition for the Homeless of Houston/Harris County', url: 'https://www.homelesshouston.org' } },
+    { id: 'fortbend', group: 'Other parts of Texas', name: 'Fort Bend & nearby counties', lmha: { name: 'Texana Center', url: 'https://www.texanacenter.com', crisis: '1-800-633-5686' }, ce: { name: 'Coalition for the Homeless (serves Fort Bend too)', url: 'https://www.homelesshouston.org' } },
+    { id: 'montgomery', group: 'Other parts of Texas', name: 'Montgomery, Walker & Liberty counties', lmha: { name: 'Tri-County Behavioral Healthcare', url: 'https://www.tcbhc.org', crisis: '1-800-659-6994' }, ce: { name: 'Coalition for the Homeless (serves Montgomery too)', url: 'https://www.homelesshouston.org' } },
+    { id: 'galveston', group: 'Other parts of Texas', name: 'Galveston & Brazoria counties', lmha: { name: 'The Gulf Coast Center', url: 'https://www.gulfcoastcenter.org', crisis: '1-866-729-3848' }, ce: THN },
+    { id: 'dallas', group: 'North Texas', name: 'Dallas, Ellis, Kaufman, Rockwall, Hunt & Navarro counties', lmha: { name: 'North Texas Behavioral Health Authority (NTBHA)', url: 'https://www.ntbha.org', crisis: '1-866-260-8000' }, ce: { name: 'Housing Forward', url: 'https://housingforwardntx.org' } },
+    { id: 'collin', group: 'North Texas', name: 'Collin County', lmha: { name: 'LifePath Systems', url: 'https://www.lifepathsystems.org', crisis: '1-877-422-5939' }, ce: { name: 'Housing Forward', url: 'https://housingforwardntx.org' } },
+    { id: 'denton', group: 'North Texas', name: 'Denton County', lmha: { name: 'Denton County MHMR', url: 'https://www.dentonmhmr.org', crisis: '1-800-762-0157' }, ce: THN },
+    { id: 'sanantonio', group: 'Other parts of Texas', name: 'San Antonio / Bexar County', lmha: { name: 'The Center for Health Care Services', url: 'https://chcsbc.org', crisis: '210-223-7233' }, ce: { name: 'SARAH — South Alamo Regional Alliance for the Homeless', url: 'https://www.sarahomeless.org' } },
+    { id: 'elpaso', group: 'Other parts of Texas', name: 'El Paso', lmha: { name: 'Emergence Health Network', url: 'https://ehn.org', crisis: '915-779-1800' }, ce: { name: 'Ask 2-1-1 for El Paso coordinated entry', url: 'https://www.211texas.org' } },
+    { id: 'rgv', group: 'Other parts of Texas', name: 'Rio Grande Valley (Hidalgo, Cameron, Willacy)', lmha: { name: 'Tropical Texas Behavioral Health', url: 'https://www.ttbh.org', crisis: '1-877-289-7199' }, ce: THN },
+    { id: 'waco', group: 'Other parts of Texas', name: 'Waco & Heart of Texas region', lmha: { name: 'Heart of Texas Behavioral Health Network', url: 'https://www.hotbhn.org', crisis: '1-866-752-3451' }, ce: THN },
+    { id: 'brazos', group: 'Other parts of Texas', name: 'Bryan / College Station & Brazos Valley', lmha: { name: 'MHMR Authority of Brazos Valley', url: 'https://www.mhmrabv.org', crisis: '1-888-522-8262' }, ce: THN },
+    { id: 'beaumont', group: 'Other parts of Texas', name: 'Beaumont & Southeast Texas', lmha: { name: 'Spindletop Center', url: 'https://www.spindletopcenter.org', crisis: '1-800-937-8097' }, ce: THN },
+    { id: 'lubbock', group: 'Other parts of Texas', name: 'Lubbock & South Plains', lmha: { name: 'StarCare Specialty Health System', url: 'https://www.starcarelubbock.org', crisis: '806-740-1421' }, ce: THN },
+    { id: 'amarillo', group: 'Other parts of Texas', name: 'Amarillo & the Panhandle', lmha: { name: 'Texas Panhandle Centers', url: 'https://www.texaspanhandlecenters.org', crisis: '1-800-692-4039' }, ce: THN },
+    { id: 'other', group: 'Other parts of Texas', name: 'Somewhere else in Texas / not sure', lmha: { name: 'Find the authority for your county', url: DIRECTORY, crisis: '' }, ce: THN }
   ];
 
   /* ---------- Questions ----------
@@ -118,15 +137,15 @@ window.SG = (function () {
     { id: 'housing', section: 'Housing', type: 'one',
       q: 'Where {is} {n} staying right now?',
       why: 'Many housing programs give priority based on the current situation, especially for people who are homeless or leaving a hospital or jail.',
-      opts: [['street', 'Outside, in a car, or somewhere not meant for sleeping'], ['shelter', 'In an emergency shelter'], ['couch', 'Temporarily with family or friends (couch-surfing)'], ['inst', 'In a hospital, psychiatric facility, jail or nursing facility'], ['atrisk', 'In a home, but may lose it soon (eviction, can’t pay rent)'], ['unaffordable', 'In a home, but it is too expensive or not the right support'], ['stable', 'Stable housing — mainly need other help']] },
+      opts: [['street', 'Outside, in a car, or somewhere not meant for sleeping'], ['shelter', 'In an emergency shelter'], ['couch', 'Temporarily with family or friends (couch-surfing)'], ['inst', 'In a hospital, nursing home, assisted living, psychiatric facility or jail'], ['atrisk', 'In a home, but may lose it soon (eviction, can’t pay rent)'], ['unaffordable', 'In a home, but it is too expensive or not the right support'], ['stable', 'Stable housing — mainly need other help']] },
     { id: 'inst', section: 'Housing', type: 'one', show: a => a.housing === 'inst',
       q: 'What kind of place?',
       why: 'Texas has housing programs only for people leaving certain places — for example, state psychiatric hospitals or nursing facilities.',
-      opts: [['statehosp', 'A Texas state psychiatric hospital'], ['recentstate', 'Left a state psychiatric hospital in the last 60 days'], ['hosp', 'A private or county hospital / psychiatric unit'], ['jail', 'Jail or prison'], ['nursing', 'A nursing facility']] },
+      opts: [['statehosp', 'A Texas state psychiatric hospital'], ['recentstate', 'Left a state psychiatric hospital in the last 60 days'], ['hosp', 'A private or county hospital / psychiatric unit'], ['nursing', 'A nursing home or rehab facility'], ['alf', 'Assisted living or a personal care (boarding) home'], ['jail', 'Jail or prison']] },
     { id: 'age', section: 'About', type: 'one',
       q: 'How old {is} {n}?',
-      why: 'Several programs have age limits — for example, Section 811 housing is for ages 18–61 and some help is only for young adults leaving foster care.',
-      opts: [['u18', 'Under 18'], ['18-24', '18 to 24'], ['25-61', '25 to 61'], ['62+', '62 or older']] },
+      why: 'Many programs start at a certain age. At 60, Area Agency on Aging services and simpler food benefits begin. At 62, senior apartments open up. At 65, Medicare starts and SSI no longer requires proving a disability.',
+      opts: [['65+', '65 or older'], ['62-64', '62 to 64'], ['60-61', '60 to 61'], ['25-59', '25 to 59'], ['18-24', '18 to 24'], ['u18', 'Under 18']] },
     { id: 'cond', section: 'Health', type: 'many',
       q: 'Which of these apply to {n}? Choose all that fit.',
       why: 'A diagnosis isn’t required to get started, but certain conditions open doors to specific programs.',
@@ -141,6 +160,14 @@ window.SG = (function () {
       q: '{Has} {n} had any of these in the last few years? Choose all that fit.',
       why: 'Some programs exist specifically for people with repeated hospital stays, crises or jail time — this history can actually help qualify.',
       opts: [['hosp', 'A psychiatric hospital stay'], ['longhosp', 'A long or repeated stay in a state psychiatric hospital'], ['er', 'Many ER visits or mental health crises'], ['jail', 'Arrest, jail or probation'], ['foster', 'Was in foster care as a teen'], ['none', 'None of these']] },
+    { id: 'adl', section: 'Health', type: 'many',
+      q: '{Does} {n} need help with any everyday things? Choose all that fit.',
+      why: 'Needing help at home can qualify {n} for free or low-cost in-home help, meals, assisted living services or medical alert devices. Memory problems also change which doctors and programs fit best.',
+      opts: [['personal', 'Bathing, dressing or using the toilet'], ['meals', 'Cooking, shopping or housework'], ['meds', 'Taking medicines correctly'], ['memory', 'Memory loss, confusion or getting lost'], ['falls', 'Walking, falls or getting around'], ['senses', 'Hearing, seeing or using the phone'], ['none', 'None of these']] },
+    { id: 'own', section: 'Housing', type: 'one', show: a => ['atrisk', 'unaffordable', 'stable'].includes(a.housing),
+      q: 'Who owns the home {n} live{s} in?',
+      why: 'Texas homeowners 65+ or with a disability can freeze school taxes, get extra exemptions and even put off paying property taxes. There is also help with repairs and accessibility changes.',
+      opts: [['yes', '{N} own{s} it'], ['rent', 'A landlord ({n} rent{s})'], ['family', 'A family member']] },
     { id: 'vet', section: 'About', type: 'one',
       q: 'Did {n} ever serve in the military?',
       why: 'Veterans can use VA housing vouchers and benefits that move faster than most programs — even with an other-than-honorable discharge in some cases.',
@@ -152,11 +179,16 @@ window.SG = (function () {
     { id: 'inc', section: 'Money', type: 'many',
       q: 'Where does {their} money come from now? Choose all that fit.',
       why: 'Some benefits automatically unlock others — for example, in Texas getting SSI usually means automatic Medicaid.',
-      opts: [['none', 'No income right now'], ['ssi', 'SSI (Supplemental Security Income)'], ['ssdi', 'SSDI (Social Security Disability)'], ['work', 'A job (full or part-time)'], ['ui', 'Unemployment benefits'], ['family', 'Help from family or friends'], ['other', 'Something else (pension, child support…)']] },
+      opts: [['ss', 'Social Security retirement or survivor (widow/widower) benefits'], ['ssi', 'SSI (Supplemental Security Income)'], ['ssdi', 'SSDI (Social Security Disability)'], ['pension', 'A pension, VA payment or retirement account'], ['work', 'A job (full or part-time)'], ['ui', 'Unemployment benefits'], ['family', 'Help from family or friends'], ['other', 'Something else'], ['none', 'No income right now']] },
     { id: 'amt', section: 'Money', type: 'one',
       q: 'About how much income does {n} have each month?',
       why: 'Most subsidized housing and benefits have income limits. A rough guess is fine.',
       opts: [['lt1', 'Under $1,000'], ['1to2', '$1,000 – $2,000'], ['2to3', '$2,000 – $3,000'], ['gt3', 'More than $3,000'], ['unk', 'Don’t know']] },
+    { id: 'assets', section: 'Money', type: 'one',
+      q: 'About how much does {n} have in savings, checking and investments?',
+      why: 'SSI and Medicaid long-term care have a $2,000 savings limit for one person. The home and one car usually don’t count. If savings are over the limit, there are legal ways to use them (like an ABLE account, a prepaid funeral or home repairs) and still qualify.',
+      hint: 'Don’t count the home {n} lives in or one car.',
+      opts: [['lt2k', 'Under $2,000'], ['2to10', '$2,000 – $10,000'], ['gt10', 'More than $10,000'], ['unk', 'Don’t know']] },
     { id: 'ssa', section: 'Money', type: 'one', show: a => !(has(a.inc, 'ssi') || has(a.inc, 'ssdi')),
       q: '{Has} {n} applied for disability benefits (SSI or SSDI)?',
       why: 'Disability benefits are steady income for people who can’t work steadily, and often the key to Medicaid and housing.',
@@ -172,7 +204,7 @@ window.SG = (function () {
     { id: 'press', section: 'Needs', type: 'many',
       q: 'What feels hardest right now? Choose all that fit.',
       why: 'We’ll put help for these first, so you can relieve the biggest pressure quickly.',
-      opts: [['rent', 'Paying rent or deposits'], ['utilities', 'Electric, gas or water bills'], ['food', 'Food'], ['meds', 'Cost of medicine'], ['phone', 'Phone or internet'], ['transport', 'Getting to appointments'], ['legal', 'Legal trouble, debt or eviction papers'], ['money', 'Managing money or paperwork'], ['caregiver', 'I’m worn out as a caregiver']] }
+      opts: [['rent', 'Paying rent or deposits'], ['utilities', 'Electric, gas or water bills'], ['food', 'Food'], ['meds', 'Cost of medicine'], ['phone', 'Phone or internet'], ['transport', 'Getting to appointments'], ['legal', 'Legal trouble, debt or eviction papers'], ['money', 'Managing money or paperwork'], ['scam', 'Worried someone is taking advantage of {n} (scams, money, neglect)'], ['lonely', 'Loneliness or isolation'], ['caregiver', 'I’m worn out as a caregiver']] }
   ];
 
   /* ---------- Resources ----------
@@ -205,6 +237,8 @@ window.SG = (function () {
         if (f.lmha) w.push('{N} {is} already connected — ask the case manager about every housing program below.');
         else w.push('{N} {is} not yet connected (or you aren’t sure), and this unlocks most other programs.');
         if (f.uninsured) w.push('Services are available without insurance, on a sliding scale.');
+        if (f.older60) w.push('Older adults are served too. Mention any medical conditions so care can be coordinated with {their} doctors.');
+        if (f.memory) w.push('If memory loss is the main problem, ask for a medical evaluation as well — dementia is usually treated by doctors, not the mental health center.');
         return { lvl: f.smiMaybe ? 2 : 1, why: w };
       } }),
 
@@ -298,6 +332,7 @@ window.SG = (function () {
         if (f.low) w.push('Income appears to be in the range these vouchers serve.');
         if (f.age1861 && (f.smiMaybe || f.phys || f.idd)) w.push('Mainstream vouchers are set aside for adults 18–61 with disabilities.');
         if (f.homeless) w.push('Many housing authorities give homeless households preference.');
+        if (f.older) w.push('Also ask about senior (62+) public housing, which often has shorter waits.');
         return { lvl: f.low ? 2 : 1, why: w.length ? w : ['Long-term rent help for people with modest income.'] };
       } }),
 
@@ -375,7 +410,7 @@ window.SG = (function () {
 
     R({ id: 'ssi', cat: 'money', p: 3,
       title: 'Disability benefits: SSI and SSDI',
-      what: 'SSI pays up to $994 a month in 2026 to people with disabilities and very little income or savings. SSDI pays based on past work. In Texas, SSI usually comes with automatic Medicaid, and SSDI brings Medicare after 24 months.',
+      what: 'SSI pays up to $994 a month in 2026 to people who are 65 or older, blind or disabled and have very little income or savings. SSDI pays based on past work. In Texas, SSI usually comes with automatic Medicaid, and SSDI brings Medicare after 24 months.',
       why_matters: 'Steady monthly income makes rent possible, qualifies people for most housing programs, and — through Medicaid — pays for psychiatric care and medicine.',
       how: ['Start online at ssa.gov/apply or call 1-800-772-1213. Apply as early as possible — benefits can depend on the application date.', 'Gather a list of every doctor, hospital and clinic, with dates, plus medications.', 'If {n} {is} homeless or at risk, ask for a SOAR-trained helper (below) — it greatly improves approval odds.'],
       phone: '1-800-772-1213', url: 'https://www.ssa.gov/apply', link: 'Apply at SSA',
@@ -383,6 +418,11 @@ window.SG = (function () {
         if (f.benefits) return { lvl: 1, why: ['{N} already gets benefits — check that the amount is right and report changes to avoid overpayments.'] };
         if (f.denied) return null; // handled by the appeal card
         if (!f.adult) return { lvl: 1, why: ['Children with disabilities in low-income families can get SSI too.'] };
+        if (f.older65 && !f.someAssets) {
+          // SSI counts Social Security dollar for dollar after a $20 disregard, so above ~$1,014/month it usually pays nothing.
+          if (f.veryLow || f.noIncome) return { lvl: 2, why: ['At 65 or older, SSI does not require proving a disability — only low income and savings under $2,000.', f.ss ? 'With a small Social Security check, SSI can add money each month — and SSI brings full Medicaid in Texas.' : 'SSI also brings full Medicaid in Texas.'] };
+          return { lvl: 1, why: ['At 65+, SSI needs no disability proof. If {their} total income is under about $1,014 a month (2026), a small SSI payment can be added — and it brings full Medicaid.'] };
+        }
         const w = [];
         if (f.unable) w.push('{N} {is} not able to work right now.');
         if (f.noIncome) w.push('{N} {has} no steady income.');
@@ -400,6 +440,7 @@ window.SG = (function () {
       url: 'https://soarworks.samhsa.gov/state-directory', link: 'SOAR state directory',
       rule: (f) => {
         if (f.benefits) return null;
+        if (f.older65 && !f.veryLow) return null; // at 65+ SSI is based on age, so SOAR's disability help matters less
         if (f.homeless || f.atRisk || f.inInst) return { lvl: 2, why: ['{N} {is} homeless, at risk, or leaving an institution — the group SOAR serves.', f.denied ? 'Especially helpful after a denial.' : 'Strongly improves first-time approval odds.'] };
         return null;
       } }),
@@ -416,12 +457,13 @@ window.SG = (function () {
       title: 'SNAP food benefits and other help through Your Texas Benefits',
       what: 'SNAP puts money for groceries on a Lone Star Card each month. The same site handles Medicaid, CHIP, TANF and Medicare Savings applications.',
       why_matters: 'Food money frees up cash for rent. People with disabilities can often deduct medical costs and may be exempt from work requirements.',
-      how: ['Apply at YourTexasBenefits.com or call 2-1-1 (option 2).', 'Mention the disability and any medical expenses — they can raise the benefit.', 'If someone is unable to work because of mental illness, ask how to document an exemption from work rules.'],
+      how: ['Apply at YourTexasBenefits.com or call 2-1-1 (option 2). If everyone in the home is 60+ or disabled, ask for the simplified TSAP application.', 'Mention the disability and any medical expenses over $35 a month (Medicare premiums, prescriptions, rides to the doctor) — for people 60+ or disabled, they raise the benefit.', 'If someone is unable to work because of mental illness, ask how to document an exemption from work rules.'],
       phone: '2-1-1', url: 'https://www.yourtexasbenefits.com', link: 'Your Texas Benefits',
       rule: (f) => {
         const w = [];
         if (f.low) w.push('Income appears to be in SNAP range.');
         if (f.p('food')) w.push('You said food is a struggle.');
+        if (f.older60 || f.benefits) w.push('Households where everyone is 60+ or disabled can use the shorter Texas Simplified Application (TSAP) and stay approved for 3 years.');
         if (!w.length && !f.modest) return null;
         return { lvl: w.length ? 2 : 1, why: w.length ? w : ['Worth a quick check.'] };
       } }),
@@ -432,7 +474,7 @@ window.SG = (function () {
       why_matters: 'Coverage decides whether {n} can keep seeing a psychiatrist and afford medication. If {n} fall{s} in the gap, the local mental health authority, community clinics and county programs fill in.',
       how: ['If applying for SSI, Medicaid usually follows approval — ask about retroactive coverage for recent bills.', 'Check Marketplace options at HealthCare.gov (open enrollment is usually Nov 1 – Jan 15; losing other coverage allows a special enrollment).', 'If in the gap: use the local mental health authority, a community health center and the county indigent health program (below).'],
       url: 'https://www.healthcare.gov', link: 'HealthCare.gov',
-      rule: (f) => f.uninsured || f.insUnsure ? { lvl: 2, why: [f.uninsured ? '{N} {has} no health insurance.' : 'You aren’t sure what coverage {n} {has}.'] } : null }),
+      rule: (f) => f.uninsured || f.insUnsure ? { lvl: 2, why: [f.uninsured ? '{N} {has} no health insurance.' : 'You aren’t sure what coverage {n} {has}.', f.older65 ? 'At 65+, {n} can get Medicare and may also qualify for Medicaid for the Elderly — call the Area Agency on Aging for free help.' : ''] } : null }),
 
     R({ id: 'clinics', cat: 'care', p: 6,
       title: 'Community health centers and county indigent care',
@@ -452,11 +494,11 @@ window.SG = (function () {
 
     R({ id: 'msp', cat: 'money', p: 6,
       title: 'Medicare Savings Programs and Extra Help',
-      what: 'For people on Medicare with limited income: Medicare Savings Programs can pay the Part B premium (which otherwise comes out of the Social Security check), and Extra Help lowers prescription costs.',
-      why_matters: 'Can add well over $150 a month back into the budget just by having the premium covered.',
+      what: 'For people on Medicare with limited income: Medicare Savings Programs pay the Part B premium — $202.90 a month in 2026, normally taken out of the Social Security check — and the most generous level (QMB) also covers Medicare deductibles and copays. Extra Help lowers prescription drug costs to a few dollars per prescription.',
+      why_matters: 'Covering the Part B premium alone puts about $2,400 a year back in {their} pocket. Qualifying for any Medicare Savings Program also qualifies {n} for Extra Help automatically.',
       how: ['Apply for Medicare Savings Programs through YourTexasBenefits.com.', 'Apply for Extra Help at ssa.gov/extrahelp.', 'Free counseling: Texas HICAP (health insurance counseling) through 2-1-1 or your Area Agency on Aging.'],
       url: 'https://www.ssa.gov/extrahelp', link: 'SSA Extra Help',
-      rule: (f) => f.medicare || f.ssdi ? { lvl: f.modest ? 2 : 1, why: [f.medicare ? '{N} {has} Medicare.' : 'SSDI brings Medicare after 24 months.'] } : null }),
+      rule: (f) => f.medicare || f.ssdi || f.older65 ? { lvl: f.modest ? 2 : 1, why: [f.medicare ? '{N} {has} Medicare.' : f.older65 ? 'At 65+, {n} should be on Medicare — and may qualify for help paying for it.' : 'SSDI brings Medicare after 24 months.', f.low ? 'Income looks low enough to qualify.' : 'Income limits are higher than many people expect — worth applying.'] } : null }),
 
     R({ id: 'mbi', cat: 'work', p: 7,
       title: 'Medicaid Buy-In: keep Medicaid while working',
@@ -480,7 +522,7 @@ window.SG = (function () {
       why_matters: 'Texas summers make power a safety issue — heat is especially dangerous for people on some psychiatric medicines.',
       how: ['Use TDHCA Help for Texans → “Utility bill payment help,” enter city or county.', 'Tell the utility a household member has a disability; ask about payment plans and medical-necessity protections.'],
       url: 'https://tdhca.texas.gov/help-for-texans', link: 'Help for Texans',
-      rule: (f) => f.p('utilities') ? { lvl: 2, why: ['You said utility bills are hard right now.'] } : (f.low && !f.literallyHomeless ? { lvl: 1, why: ['Low income households can qualify.'] } : null) }),
+      rule: (f) => f.p('utilities') ? { lvl: 2, why: ['You said utility bills are hard right now.', f.older60 ? 'Households with someone 60+ or disabled get priority.' : ''] } : (f.low && !f.literallyHomeless ? { lvl: 1, why: ['Low income households can qualify' + (f.older60 ? ', and seniors get priority.' : '.')] } : null) }),
 
     R({ id: 'lifeline', cat: 'daily', p: 7,
       title: 'Lifeline phone discount',
@@ -502,9 +544,9 @@ window.SG = (function () {
       title: 'Rides to medical appointments',
       what: 'Texas Medicaid covers free rides to medical, mental health and pharmacy visits. Many transit agencies offer reduced fares and paratransit for people with disabilities.',
       why_matters: 'Missed appointments can mean losing services or a housing referral.',
-      how: ['Medicaid members: call the health plan’s ride line (on the back of the card), at least 2 business days ahead.', 'Ask your local transit agency about a reduced-fare disability card.'],
+      how: ['Medicaid members: call the health plan’s ride line (on the back of the card), at least 2 business days ahead.', 'Ask your local transit agency about a reduced-fare card (65+, Medicare card holders and people with disabilities usually qualify) and door-to-door paratransit.', 'The Area Agency on Aging can also arrange rides for people 60+.'],
       url: 'https://hhs.texas.gov/services/health/medicaid-chip/programs/medical-transportation-program', link: 'Medicaid transportation',
-      rule: (f) => f.p('transport') ? { lvl: 2, why: ['You said getting to appointments is hard.', f.medicaid ? 'Medicaid covers rides.' : 'Ask about reduced fares.'] } : null }),
+      rule: (f) => f.p('transport') || f.falls ? { lvl: f.p('transport') ? 2 : 1, why: [f.p('transport') ? 'You said getting to appointments is hard.' : 'Trouble walking makes getting around harder.', f.medicaid ? 'Medicaid covers rides.' : 'Ask about reduced fares and door-to-door paratransit.'] } : null }),
 
     R({ id: 'family', cat: 'money', p: 7,
       title: 'Help for families with children: TANF, WIC and CHIP',
@@ -532,11 +574,11 @@ window.SG = (function () {
 
     R({ id: 'va', cat: 'money', p: 5,
       title: 'VA disability compensation, pension and health care',
-      what: 'Veterans may get monthly VA disability payments (including for PTSD and other mental health conditions connected to service), a needs-based pension, and VA mental health care.',
+      what: 'Veterans may get monthly VA disability payments (including for PTSD and other mental health conditions connected to service), a needs-based pension, and VA mental health care. Wartime veterans 65+ (and surviving spouses) who need help with daily activities can add Aid & Attendance to the pension, which helps pay for in-home care or assisted living.',
       why_matters: 'VA payments can be much higher than SSI and don’t have SSI’s savings limit.',
       how: ['Get free help from a Texas Veterans Commission claims counselor (tvc.texas.gov) or a county veterans service officer.', 'The Veterans Crisis Line is 988, then press 1.'],
       url: 'https://www.tvc.texas.gov', link: 'Texas Veterans Commission',
-      rule: (f) => f.vetMaybe ? { lvl: f.vet ? 2 : 1, why: [f.vet ? '{N} {is} a veteran.' : 'Possible military service — worth checking.'] } : null }),
+      rule: (f) => f.vetMaybe ? { lvl: f.vet ? 2 : 1, why: [f.vet ? '{N} {is} a veteran.' : 'Possible military service — worth checking.', (f.older65 || f.adl) ? 'Aid & Attendance may help pay for care at home or in assisted living.' : ''] } : null }),
 
     R({ id: 'payee', cat: 'legal', p: 7,
       title: 'Help managing money: representative payee and money management',
@@ -548,11 +590,16 @@ window.SG = (function () {
 
     R({ id: 'sdm', cat: 'legal', p: 8,
       title: 'Planning ahead: supported decision-making and a mental health declaration',
-      what: 'Texas recognizes Supported Decision-Making Agreements, which let a trusted person help make decisions without guardianship. A Declaration for Mental Health Treatment records treatment wishes for a future crisis.',
+      what: 'Texas has free forms that let a trusted person help without going to court: a Medical Power of Attorney, a Statutory Durable Power of Attorney (for money), a Supported Decision-Making Agreement, a Directive to Physicians, and a Declaration for Mental Health Treatment that records treatment wishes for a future crisis.',
       why_matters: 'Guardianship removes rights and is costly. These tools keep {n} in control while letting you help — and they make crises easier to navigate.',
-      how: ['Find free templates and guidance from Disability Rights Texas.', 'Complete the Declaration for Mental Health Treatment while {n} {is} well; give copies to doctors and family.'],
+      how: ['Sign these while {n} can still understand them — once capacity is lost, the only option may be court guardianship.', 'Free help for people 60+: Legal Hotline for Texans, 1-800-622-2520 (option 3). Templates and guidance: Disability Rights Texas.', 'Give copies to doctors, the hospital, and family.'],
       url: 'https://disabilityrightstx.org', link: 'Disability Rights Texas',
-      rule: (f, a) => a.who !== 'self' || f.p('money') ? { lvl: f.p('money') ? 2 : 1, why: ['Lets you help without taking away {their} rights.'] } : { lvl: 1, why: ['Puts your wishes in writing for a future crisis.'] } }),
+      rule: (f, a) => {
+        const urgent = f.memory || f.p('money') || f.older65;
+        const w = [a.who !== 'self' ? 'Lets you help without taking away {their} rights.' : 'Puts your wishes in writing for a future crisis.'];
+        if (f.memory) w.unshift('With memory problems, signing these soon matters — they must be signed while {n} can understand them.');
+        return { lvl: urgent ? 2 : 1, why: w };
+      } }),
 
     R({ id: 'legal', cat: 'legal', p: 4,
       title: 'Free legal help: eviction, benefits, fair housing',
@@ -622,6 +669,203 @@ window.SG = (function () {
       url: 'https://www.taketimetexas.org', link: 'Take Time Texas',
       rule: (f, a) => f.p('caregiver') ? { lvl: 2, why: ['You said you are worn out.'] } : (a.who === 'loved' ? { lvl: 1, why: ['Taking care of yourself helps you keep helping.'] } : null) }),
 
+    /* ===== Older adults ===== */
+    R({ id: 'aging', cat: 'care', p: 1, step: 'Call the Aging & Disability Resource Center (in the details) and ask for a free benefits check-up and help at home.',
+      title: 'Area Agency on Aging & Aging and Disability Resource Center',
+      what: 'Free, local help for people 60+ and adults with disabilities (and their caregivers): benefits counseling, including Medicare help from certified counselors; in-home help, home-delivered meals and rides; caregiver support and respite; legal assistance; and help applying for Medicaid long-term care.',
+      why_matters: 'One call reaches someone whose whole job is finding every benefit an older adult qualifies for — and they can fill out applications with you.',
+      how: ['Call and say: “I’m helping an older adult with a mental illness. Can we get a benefits check-up and an assessment for help at home?”', 'Ask for a benefits counselor to review Medicare, Medicare Savings Programs, Extra Help and SNAP together.', 'Ask about caregiver support and respite for you.'],
+      local: 'aging', phone: '1-855-937-2372', url: 'https://www.hhs.texas.gov/services/aging/long-term-care/aging-disability-resource-centers', link: 'Texas Aging & Disability Resource Centers',
+      rule: (f, a) => {
+        if (f.older60) return { lvl: 2, why: ['{N} {is} 60 or older — these services are free at this age.', f.adl ? 'Can arrange help with the everyday tasks you mentioned.' : 'Can screen for every benefit at once.'] };
+        if (f.adl && f.adult) return { lvl: 2, why: ['The resource center also serves adults of any age with disabilities who need help at home.'] };
+        if (a.who === 'loved' && f.adult) return { lvl: 1, why: ['Caregiver support for family members.'] };
+        return null;
+      } }),
+
+    R({ id: 'starplus', cat: 'housing', p: 2, step: 'Ask the resource center or YourTexasBenefits about Medicaid for the Elderly and STAR+PLUS help at home.',
+      title: 'Medicaid help at home or in assisted living (STAR+PLUS)',
+      what: 'Texas Medicaid for adults 65+ or with disabilities, delivered through STAR+PLUS health plans. It can pay for a personal attendant at home, adult day care, home changes like grab bars, respite for caregivers — and, through the STAR+PLUS Home and Community-Based Services program, care services in an assisted living facility or adult foster home for people who would otherwise need a nursing home. In 2026 the income limit for this level of care is about $2,982 a month; people with more income can still qualify by setting up a Qualified Income Trust (“Miller trust”).',
+      why_matters: 'This is how many older adults with mental illness get daily help without moving to a nursing home. Medicaid pays for care services, not rent and meals in assisted living — so SSI or Social Security covers room and board.',
+      how: ['Apply for Medicaid at YourTexasBenefits.com (choose help for people 65+ or with disabilities), or ask the resource center to help.', 'If {n} already has Medicaid, call the STAR+PLUS health plan and ask for a service coordinator and an assessment for attendant care.', 'If {n} isn’t on Medicaid yet, ask to be put on the STAR+PLUS HCBS interest list now — waits can be long.', 'Income over the limit? Ask the Legal Hotline (60+: 1-800-622-2520) about a Qualified Income Trust before giving up.'],
+      url: 'https://hhs.texas.gov/services/disability/how-pay-services', link: 'HHS: how to pay for long-term services',
+      rule: (f) => {
+        if (!f.adult) return null;
+        if (!(f.older65 || f.benefits || f.smi || f.phys || f.idd)) return f.adl ? { lvl: 1, why: ['Help at home may be available if {n} has a disability.'] } : null;
+        const w = [];
+        if (f.adlCare || f.memory) w.push('{N} needs help with everyday tasks — the kind of care STAR+PLUS pays for.');
+        if (f.alf || f.nursing) w.push('Can help pay for care in assisted living instead of a nursing home.');
+        if (f.medicaid) w.push('{N} already {has} Medicaid, so ask the health plan for a service coordinator.');
+        if (f.higherInc) w.push('Income may be above the limit — a Qualified Income Trust can fix that.');
+        if (!w.length) return f.older65 ? { lvl: 1, why: ['Worth knowing about if {n} starts needing help at home.'] } : null;
+        return { lvl: 2, why: w };
+      } }),
+
+    R({ id: 'senhousing', cat: 'housing', p: 3, step: 'Search HUD’s Resource Locator for “Elderly” apartments near you and call to get on their waiting lists.',
+      title: 'Senior apartments: HUD Section 202 and senior affordable housing',
+      what: 'Section 202 buildings are for very low-income households with someone 62 or older; rent is usually about 30% of income, and many have a service coordinator who connects residents to help. There are also senior public housing and income-restricted 55+/62+ apartments built with tax credits.',
+      why_matters: 'Senior housing waitlists are often much shorter than general voucher lists — and the on-site service coordinator is extra support for someone with a mental illness.',
+      how: ['Search HUD’s Resource Locator (choose “Elderly” housing) and TDHCA’s apartment finder.', 'Call each property, ask about the waitlist, and apply to several at once.', 'Ask whether the building has a service coordinator.', 'If a past eviction or record is a problem, ask for a reasonable accommodation.'],
+      url: 'https://resources.hud.gov', link: 'HUD Resource Locator',
+      rule: (f, a) => {
+        if (!f.older) return f.older60 && a.housing !== 'stable' ? { lvl: 1, why: ['Some senior apartments accept residents from age 55; most Section 202 buildings start at 62.'] } : null;
+        if (a.housing === 'stable' && !f.p('rent')) return { lvl: 1, why: ['A future option if housing becomes too costly.'] };
+        return { lvl: 2, why: ['{N} {is} 62 or older.', f.low ? 'Income appears to be in range for very low-income senior housing.' : 'Income limits vary by building — ask each one.'] };
+      } }),
+
+    R({ id: 'alf', cat: 'housing', p: 4,
+      title: 'Choosing assisted living, a personal care home or a nursing home safely',
+      what: 'Licensed assisted living facilities provide housing, meals and help with daily care. Texas also has unlicensed “boarding homes” and personal care homes — some good, some dangerous. The state’s Long-Term Care Provider Search shows licensed facilities with inspection results, and the Long-Term Care Ombudsman is a free advocate for residents.',
+      why_matters: 'Older adults with mental illness are at real risk in unlicensed homes that take their whole check. Checking the license and inspection history protects {n}.',
+      how: ['Look up any facility in the Long-Term Care Provider Search before moving in.', 'Ask: Is Medicaid (STAR+PLUS) accepted? Who manages medicines? How do you handle mental health needs?', 'Contact the Long-Term Care Ombudsman (ltco.texas.gov) for free help with problems in a facility.', 'Report abuse, neglect or exploitation to the Texas Abuse Hotline: 1-800-252-5400.'],
+      url: 'https://apps.hhs.texas.gov/LTCSearch/', link: 'Long-Term Care Provider Search',
+      rule: (f) => {
+        if (f.alf || f.nursing) return { lvl: 2, why: ['{N} {is} in, or may move to, a care facility.'] };
+        if ((f.older65 || f.older) && (f.adlCare || f.memory)) return { lvl: 2, why: ['Needing daily help may mean considering assisted living — this keeps the choice safe.'] };
+        if (f.older65) return { lvl: 1, why: ['Good to know before you need it.'] };
+        return null;
+      } }),
+
+    R({ id: 'ssret', cat: 'money', p: 4,
+      title: 'Social Security retirement, spousal and survivor benefits',
+      what: 'Retirement benefits can start at 62 (reduced) or later (larger). People can also collect on a current, former (married 10+ years) or deceased spouse’s record — sometimes a larger check than their own.',
+      why_matters: 'Many older adults with a history of mental illness have short work records and don’t realize a spouse’s or ex-spouse’s record could pay more. And if an SSI or SSDI application is pending, the right order of applying matters.',
+      how: ['Call Social Security at 1-800-772-1213 and ask: “Can you check every record {n} could be paid on — own, spouse, ex-spouse and survivor?”', 'Get a free benefits counselor through the Area Agency on Aging before deciding when to claim.', 'Bring marriage and divorce papers and the spouse’s Social Security number if available.'],
+      phone: '1-800-772-1213', url: 'https://www.ssa.gov/benefits/retirement/', link: 'SSA retirement benefits',
+      rule: (f) => {
+        if (!f.older) return null;
+        if (f.ss) return { lvl: 1, why: ['Already gets Social Security — ask whether a spouse’s or survivor record would pay more.'] };
+        return { lvl: 2, why: ['{N} {is} 62 or older and doesn’t list Social Security income yet.'] };
+      } }),
+
+    R({ id: 'medicaremh', cat: 'care', p: 5,
+      title: 'Getting the most from Medicare for mental health',
+      what: 'Medicare covers psychiatrists, psychologists, clinical social workers and — since 2024 — licensed professional counselors and marriage and family therapists; telehealth therapy; intensive outpatient and partial hospitalization programs; and inpatient psychiatric care (with a 190-day lifetime limit in freestanding psychiatric hospitals, but not in general hospitals). People with both Medicare and Medicaid can change plans more often and may choose a Dual Special Needs Plan (D-SNP) that coordinates both.',
+      why_matters: 'Picking a plan whose network includes {their} psychiatrist and medicines can save hundreds of dollars and avoid gaps in care.',
+      how: ['Every year between October 15 and December 7, compare plans at Medicare.gov — check that doctors and every medicine are covered.', 'Get free, unbiased plan help from the Area Agency on Aging’s benefits counselors (HICAP).', 'Medicare: 1-800-633-4227.'],
+      phone: '1-800-633-4227', url: 'https://www.medicare.gov/coverage/mental-health-substance-use-disorder', link: 'Medicare mental health coverage',
+      rule: (f) => f.medicare || f.older65 ? { lvl: f.medicare && f.smiMaybe ? 2 : 1, why: [f.medicare ? '{N} {has} Medicare.' : 'At 65+, Medicare is {their} main coverage.', f.medicaid ? 'With Medicare and Medicaid both, a Dual Special Needs Plan may fit best.' : ''] } : null }),
+
+    R({ id: 'meals', cat: 'daily', p: 4,
+      title: 'Home-delivered meals and senior meal sites',
+      what: 'Meals on Wheels and Area Agency on Aging programs deliver hot meals to people who are homebound and can’t easily cook, and run lunch programs at senior centers. A daily visit from a driver is also a safety check.',
+      why_matters: 'Good nutrition affects mood, medication and memory — and the daily visit means someone notices if {n} is in trouble.',
+      how: ['Call the Area Agency on Aging or local Meals on Wheels to ask for an assessment.', 'Ask about senior center lunches if {n} can get out — they also ease loneliness.'],
+      local: 'meals', url: 'https://www.mealsonwheelsamerica.org/find-meals', link: 'Find Meals on Wheels',
+      rule: (f) => {
+        if (f.adlMeals) return { lvl: 2, why: ['{N} needs help with cooking or shopping.'] };
+        if ((f.older60 || f.adl) && (f.p('food') || f.adlCare || f.memory)) return { lvl: 2, why: [f.p('food') ? 'You said food is a struggle.' : 'Help with everyday tasks often includes meals.'] };
+        if (f.older60) return { lvl: 1, why: ['Available to people 60+.'] };
+        return null;
+      } }),
+
+    R({ id: 'dementia', cat: 'care', p: 3,
+      title: 'Memory loss and dementia: get a full evaluation and support',
+      what: 'Confusion in an older adult can come from dementia — but also from depression, medication side effects, infections, or untreated illness, many of which are treatable. A primary care doctor, geriatrician, neurologist or geriatric psychiatrist can evaluate it. The Alzheimer’s Association runs a free 24/7 helpline for families.',
+      why_matters: 'Knowing whether symptoms come from dementia, mental illness or both changes the right treatment, the right housing and which programs pay — and a diagnosis can qualify {n} for memory care support.',
+      how: ['Ask {their} doctor for a cognitive evaluation and a review of all medicines.', 'Call the Alzheimer’s Association 24/7 Helpline: 1-800-272-3900.', 'Sign powers of attorney soon (see Legal help & planning).'],
+      phone: '1-800-272-3900', url: 'https://www.alz.org/help-support', link: 'Alzheimer’s Association',
+      rule: (f) => f.memory ? { lvl: 2, why: ['You mentioned memory loss or confusion.'] } : null }),
+
+    R({ id: 'senses', cat: 'daily', p: 7,
+      title: 'Free phones and devices for hearing, vision or speech difficulties',
+      what: 'Texas’s Specialized Telecommunications Assistance Program (STAP) gives vouchers for amplified phones, captioned phones and other devices to people with hearing, vision, speech or mobility difficulties. The Texas Talking Book Program mails free audiobooks and players to people who can’t read regular print.',
+      why_matters: 'Being able to hear the phone and read letters is how {n} keeps appointments, benefits and housing offers.',
+      how: ['Apply for a STAP voucher through Texas HHS (ask the resource center for help).', 'Sign up for Talking Books at tsl.texas.gov/tbp.', 'Ask any program for large-print letters or a phone call instead of mail — it’s a reasonable accommodation.'],
+      url: 'https://www.tsl.texas.gov/tbp', link: 'Texas Talking Book Program',
+      rule: (f) => f.senses ? { lvl: 2, why: ['You mentioned trouble hearing, seeing or using the phone.'] } : null }),
+
+    R({ id: 'proptax', cat: 'money', p: 5,
+      title: 'Property tax relief for homeowners 65+ or with a disability',
+      what: 'Texas homeowners 65 or older or with a disability get an extra school-tax exemption on top of the homestead exemption every homeowner gets (Texas voters raised both in 2025), a ceiling that freezes school taxes, and the right to defer (put off) property taxes on the home for as long as they live there. Many cities and counties add their own senior exemptions.',
+      why_matters: 'The tax freeze and deferral can keep an older adult in a paid-off home instead of losing it to taxes — often the cheapest housing they’ll ever have.',
+      how: ['Apply with the county appraisal district — there’s no fee, and you can apply as soon as {n} turns 65 or qualifies for disability.', 'If taxes are past due, ask the appraisal district about a tax deferral affidavit before any foreclosure.', 'For repairs or accessibility changes, ask the Area Agency on Aging and TDHCA (Help for Texans) about home repair programs.'],
+      url: 'https://comptroller.texas.gov/taxes/property-tax/exemptions/age65older-disabled-faq.php', link: 'Texas Comptroller: 65+ and disabled exemptions',
+      rule: (f) => f.owns ? { lvl: (f.older65 || f.benefits || f.smi) ? 2 : 1, why: ['{N} own{s} {their} home.', f.older65 ? 'At 65+, {n} qualifies by age alone.' : 'A disability under Social Security rules also qualifies.'] } : null }),
+
+    R({ id: 'protect', cat: 'legal', p: 3,
+      title: 'Protection from scams, financial exploitation and neglect',
+      what: 'Adult Protective Services investigates abuse, neglect and financial exploitation of people 65+ and adults with disabilities. Banks can add a “trusted contact.” AARP’s Fraud Watch helpline is free for anyone.',
+      why_matters: 'Older adults with mental illness are targeted by scammers and sometimes by people close to them. Acting early can recover money and prevent housing loss.',
+      how: ['Report suspected abuse, neglect or exploitation: Texas Abuse Hotline 1-800-252-5400 or txabusehotline.org (call 911 if there’s immediate danger).', 'AARP Fraud Watch Network helpline: 1-877-908-3360.', 'Ask {their} bank to add you as a trusted contact and to set up alerts.', 'Consider a representative payee or power of attorney (see this section).'],
+      phone: '1-800-252-5400', url: 'https://www.txabusehotline.org', link: 'Texas Abuse Hotline',
+      rule: (f) => f.p('scam') ? { lvl: 2, why: ['You’re worried someone may be taking advantage of {n}.'] } : ((f.older65 && (f.memory || f.p('money'))) ? { lvl: 1, why: ['Memory or money-management problems raise the risk of scams.'] } : null) }),
+
+    R({ id: 'seniorlegal', cat: 'legal', p: 5,
+      title: 'Free legal advice for Texans 60+',
+      what: 'The Legal Hotline for Texans (Texas Legal Services Center) gives free phone advice to people 60 and older on wills and powers of attorney, consumer debt and scams, and to anyone on Medicaid, Medicare and long-term care questions.',
+      why_matters: 'A free lawyer can answer the questions that decide benefits — like Qualified Income Trusts, spend-down, and protecting a home — before costly mistakes.',
+      how: ['Call 1-800-622-2520 and choose option 3.'],
+      phone: '1-800-622-2520', url: 'https://www.tlsc.org/seniors', link: 'Legal Hotline for Texans 60+',
+      rule: (f) => f.older60 ? { lvl: (f.p('legal') || f.p('scam') || f.p('money') || f.someAssets || f.owns) ? 2 : 1, why: ['{N} {is} 60 or older.'] } : null }),
+
+    R({ id: 'checkup', cat: 'money', p: 6,
+      title: 'BenefitsCheckUp: a full benefits screening for older adults',
+      what: 'A free screening tool from the National Council on Aging that checks hundreds of federal, state and local programs for people 55+ — including Texas-specific ones — and prints application forms.',
+      why_matters: 'The average older adult leaves benefits unclaimed. A second screening catches anything this guide doesn’t cover.',
+      how: ['Go to benefitscheckup.org and enter the ZIP code — or ask the Area Agency on Aging to do it with you.'],
+      url: 'https://benefitscheckup.org', link: 'BenefitsCheckUp',
+      rule: (f) => f.older60 ? { lvl: 1, why: ['Catches local programs that change often.'] } : null }),
+
+    R({ id: 'lonely', cat: 'family', p: 6,
+      title: 'Loneliness and isolation: friendly calls and senior centers',
+      what: 'The Friendship Line is a free 24/7 call line for people 60+ and adults with disabilities who feel lonely or depressed — staff also make regular check-in calls. Senior centers offer meals, activities and company.',
+      why_matters: 'Isolation worsens depression and memory and is linked to hospital stays. Regular contact is protective.',
+      how: ['Friendship Line: 1-800-971-0016 (24/7).', 'Ask the Area Agency on Aging about senior centers and telephone reassurance programs nearby.', 'Clubhouses and peer support groups also welcome older adults.'],
+      phone: '1-800-971-0016', url: 'https://www.ioaging.org/services/friendship-line', link: 'Friendship Line',
+      rule: (f) => f.p('lonely') ? { lvl: 2, why: ['You mentioned loneliness or isolation.'] } : (f.older60 ? { lvl: 1, why: ['Extra connection helps protect mental health.'] } : null) }),
+
+    /* ===== Tarrant County only ===== */
+    R({ id: 't-jps', cat: 'care', p: 4, only: 'tarrant',
+      title: 'JPS Connection (Tarrant County residents)',
+      what: 'JPS Health Network’s financial assistance program for Tarrant County residents with low income: reduced-cost or free care at JPS hospitals and clinics, including psychiatric services. A track for people with Medicare (income under 250% of the poverty level) helps with costs Medicare doesn’t cover.',
+      why_matters: 'Fills the gaps for uninsured residents and lowers out-of-pocket costs for people on Medicare.',
+      how: ['Call a JPS financial counselor: 817-702-1001.', 'Bring ID, proof of Tarrant County address and proof of income.', 'You can apply during a visit or up to 90 days after.'],
+      phone: '817-702-1001', url: 'https://jpshealthnet.org/financial-resources/jps-connection', link: 'JPS Connection',
+      rule: (f) => (f.uninsured || f.insUnsure || f.p('meds') || (f.medicare && f.modest)) ? { lvl: 2, why: [f.uninsured ? 'No insurance — JPS Connection is the county’s safety net.' : f.medicare ? 'Can help with costs Medicare leaves behind.' : 'Lowers the cost of care and medicine.'] } : null }),
+
+    R({ id: 't-housing', cat: 'housing', p: 5, only: 'tarrant',
+      title: 'Tarrant County housing authorities',
+      what: 'Three main housing authorities serve the area: Fort Worth Housing Solutions (Fort Worth), the Arlington Housing Authority (Arlington), and the Tarrant County Housing Assistance Office (most other cities, and runs a Mainstream voucher program for non-elderly adults with disabilities). Their voucher waitlists open rarely and briefly.',
+      why_matters: 'Because lists open only now and then, signing up for alerts from all three is the only way not to miss a window.',
+      how: ['Check each website and sign up for waitlist notices; apply to all three when lists open.', 'Ask Fort Worth Housing Solutions about senior and disabled public housing communities, which may have separate lists.', 'Never pay anyone to apply — real applications are free and only through the housing authority.'],
+      url: 'https://www.tarrantcountytx.gov/en/housing-assistance-office/apply-for-housing/waiting-list-information.html', link: 'Tarrant County Housing Assistance Office',
+      extra: [['Fort Worth Housing Solutions', 'https://fwhs.org'], ['Arlington Housing Authority', 'https://www.arlingtontx.gov/City-Services/Housing/Housing-Choice-Voucher-Program']],
+      rule: (f, a) => f.adult && (a.housing !== 'stable' || f.p('rent')) ? { lvl: f.low ? 2 : 1, why: ['Local voucher and public housing options for Tarrant County.'] } : null }),
+
+    R({ id: 't-ride', cat: 'daily', p: 6, only: 'tarrant',
+      title: 'Trinity Metro reduced fares and ACCESS door-to-door rides',
+      what: 'Trinity Metro offers about half-price fares to people 65+, Medicare card holders, people with disabilities and veterans, and ACCESS / On-Demand Paratransit door-to-door rides for people whose disability keeps them from using the bus.',
+      why_matters: 'Reliable rides keep {n} connected to the doctor, pharmacy and mental health center.',
+      how: ['Call Trinity Metro at 817-215-8600 to get a reduced-fare ID and an ACCESS application.', 'A doctor or professional may need to complete part of the ACCESS application.'],
+      phone: '817-215-8600', url: 'https://ridetrinitymetro.org/services/access/', link: 'Trinity Metro ACCESS',
+      rule: (f) => (f.p('transport') || f.falls || f.older65) ? { lvl: (f.p('transport') || f.falls) ? 2 : 1, why: [f.older65 ? 'At 65+, {n} qualifies for reduced fares.' : 'Help getting to appointments.'] } : null }),
+
+    R({ id: 't-tax', cat: 'money', p: 5, only: 'tarrant',
+      title: 'Tarrant Appraisal District: 65+ and disability exemptions',
+      what: 'Apply for the over-65 or disability homestead exemption, school-tax ceiling and tax deferral with the Tarrant Appraisal District.',
+      why_matters: 'There is no fee, and the exemption can be applied the year {n} turns 65.',
+      how: ['Apply at tad.org or call an exemptions specialist at 817-284-4063.'],
+      phone: '817-284-4063', url: 'https://tad.org/applying-for-a-homestead-exemption', link: 'TAD homestead exemptions',
+      rule: (f) => f.owns ? { lvl: 2, why: ['{N} own{s} a home in Tarrant County.'] } : null }),
+
+    R({ id: 't-help', cat: 'daily', p: 5, only: 'tarrant',
+      title: 'Fort Worth Community Action Partners & Tarrant Area Food Bank',
+      what: 'Community Action Partners helps low-income Tarrant County households with utility bills, rent, water bills and case management. Tarrant Area Food Bank supplies pantries and mobile markets across the county.',
+      why_matters: 'Local, quick help with the bills and groceries that squeeze a fixed income.',
+      how: ['Check Community Action Partners’ required documents and apply (fortworthtexas.gov/CAP).', 'Find a pantry or mobile market near you at tafb.org.'],
+      url: 'https://fortworthtexas.gov/CAP', link: 'Community Action Partners',
+      extra: [['Tarrant Area Food Bank', 'https://tafb.org']],
+      rule: (f) => (f.p('utilities') || f.p('food') || f.p('rent')) ? { lvl: 2, why: ['Local help with the bills you mentioned.'] } : (f.low ? { lvl: 1, why: ['Local help for households with low income.'] } : null) }),
+
+    R({ id: 't-nami', cat: 'family', p: 6, only: 'tarrant',
+      title: 'NAMI Tarrant County',
+      what: 'The local NAMI affiliate runs free family classes, support groups and education on navigating Tarrant County’s mental health system.',
+      why_matters: 'Local families know which doors open fastest here.',
+      how: ['Find classes and groups at namitarrant.org.'],
+      url: 'https://namitarrant.org', link: 'NAMI Tarrant County',
+      rule: (f, a) => a.who !== 'self' ? { lvl: 1, why: ['Local support for families.'] } : { lvl: 1, why: ['Local peer support groups.'] } }),
+
     R({ id: '211', cat: 'daily', p: 9,
       title: '2-1-1 Texas: one number for local help',
       what: 'Free, confidential information and referral for rent, utilities, food, shelter, mental health and more — run by the state, 24/7.',
@@ -653,8 +897,13 @@ window.SG = (function () {
     ['dis', 'Hospital or jail discharge papers', ''],
     ['lease', 'Current lease, eviction notice, or letter from where {n} {is} staying', ''],
     ['dd214', 'DD-214 (military discharge papers)', 'For veterans; the VA can request it.', f => f.vetMaybe],
-    ['ins', 'Insurance cards (Medicaid, Medicare)', '']
+    ['ins', 'Insurance cards (Medicaid, Medicare, any supplement or drug plan)', ''],
+    ['award', 'Social Security award letter (shows the monthly amount)', 'Get a copy at ssa.gov/myaccount or by calling 1-800-772-1213.', f => f.benefits || f.ss || f.older],
+    ['bank', 'Last 3 months of bank statements', 'Medicaid long-term care and SSI check savings.', f => f.older60 || f.benefits],
+    ['deed', 'Property tax statement or deed for the home', '', f => f.owns],
+    ['poa', 'Any power of attorney, guardianship or advance directive papers', '', f => f.older60 || f.memory],
+    ['meds', 'A current list of all medicines and doses (or a bag with every bottle)', 'Bring it to every appointment — it prevents dangerous interactions.', f => f.older60 || f.medsHelp]
   ];
 
-  return { questions, regions, resources, cats, docs, facts, has, DIRECTORY };
+  return { questions, regions, resources, cats, docs, facts, has, DIRECTORY, AGING };
 })();

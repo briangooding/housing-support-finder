@@ -4,7 +4,7 @@
    later, and "Clear my answers" wipes them for shared computers. */
 {
   'use strict';
-  const { questions, regions, resources, cats, docs, facts, has, DIRECTORY } = window.SG;
+  const { questions, regions, resources, cats, docs, facts, has, DIRECTORY, AGING } = window.SG;
   const KEY = 'sg-tx-v1';
   const view = document.getElementById('view');
   const toastEl = document.getElementById('toast');
@@ -37,10 +37,39 @@
   }
   function T(str, a) {
     const w = words(a || S.a);
-    return String(str).replace(/\{(\w+)\}/g, (m, k) => (k in w ? w[k] : m));
+    // Once the name has appeared in a sentence, the possessive becomes "their"
+    // ("Mom may lose their housing", not "Mom may lose Mom’s housing").
+    let named = false;
+    return String(str).replace(/\{(\w+)\}/g, (m, k) => {
+      if (k === 'n' || k === 'N') named = true;
+      if (k === 'their' && named && w.their.endsWith('’s')) return 'their';
+      return k in w ? w[k] : m;
+    });
   }
   // Escaped and personalised: every string that reaches innerHTML goes through here.
   const H = (str, a) => esc(T(str, a));
+
+  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  function speak(text) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.9; // a little slower is easier to follow
+      u.lang = 'en-US';
+      speechSynthesis.speak(u);
+    } catch (e) { toast('Reading aloud isn’t available in this browser.'); }
+  }
+
+  // Text size is a preference, not an answer, so "Clear my answers" leaves it alone.
+  const TS_KEY = 'sg-tx-textsize';
+  function setTextSize(n) {
+    n = Math.max(0, Math.min(2, n | 0));
+    document.documentElement.classList.remove('ts-1', 'ts-2');
+    if (n) document.documentElement.classList.add('ts-' + n);
+    document.querySelectorAll('[data-ts]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.ts === n)));
+    try { localStorage.setItem(TS_KEY, String(n)); } catch (e) {}
+  }
+  try { setTextSize(+localStorage.getItem(TS_KEY) || 0); } catch (e) { setTextSize(0); }
 
   const visibleQs = () => questions.filter(q => !q.show || q.show(S.a));
   const region = () => regions.find(r => r.id === S.a.region) || regions[regions.length - 1];
@@ -83,14 +112,20 @@
       <div class="wrap">
         <div>
           <h1 data-focus>Find housing and help for someone you love</h1>
-          <p class="lede">Answer a few simple questions about a family member or friend living with a mental illness in Texas. We’ll show the housing programs, benefits and local services they may qualify for — and exactly how to start.</p>
-          <p>About 5 minutes. Every question has a “not sure” option.</p>
+          <p class="lede">Answer a few simple questions about a family member or friend — including an older adult — living with a mental illness in Texas. We’ll show the housing, benefits, help at home and local services they may qualify for, and exactly how to start.</p>
+          <p>About 5 minutes. Every question has a “not sure” option. Use the <strong>A+</strong> button at the top for larger text.</p>
           <div class="actions">
             <button type="button" class="gold" data-act="start">${resume ? 'Continue where I left off' : (S.finished ? 'See my plan' : 'Start the questions')}</button>
             ${resume || S.finished ? '<button type="button" class="btn ghost" data-act="restart">Start over</button>' : '<button type="button" class="btn ghost" data-act="browse">Just browse resources</button>'}
           </div>
         </div>
         ${heroArt()}
+      </div>
+    </section>
+    <section class="band talk">
+      <div class="wrap">
+        <h2>Prefer to talk with a person?</h2>
+        <p>The Aging &amp; Disability Resource Center gives free help over the phone — they can check benefits and fill out applications with you. In Tarrant County and across Texas: <a class="ph" href="tel:18559372372">1-855-937-2372</a>. For any other local help, dial <a class="ph" href="tel:211">2-1-1</a>.</p>
       </div>
     </section>
     <section class="band">
@@ -160,8 +195,10 @@
           return `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="${q.id}" value="${v}" ${checked ? 'checked' : ''}><span>${H(label)}</span></label>`;
         }).join('')}</div>`;
     } else if (q.type === 'region') {
+      const cur = val || 'tarrant'; // most people using this guide are in Tarrant County
+      const groups = [...new Set(regions.map(r => r.group))];
       body = `<label for="regionSel" class="hint">Choose the closest area:</label>
-        <select id="regionSel" name="region"><option value="">Choose an area…</option>${regions.map(r => `<option value="${r.id}" ${val === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+        <select id="regionSel" name="region">${groups.map(g => `<optgroup label="${esc(g)}">${regions.filter(r => r.group === g).map(r => `<option value="${r.id}" ${cur === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>`).join('')}</select>
         <p class="hint" style="margin-top:10px">Not on the list or not sure? Choose “Somewhere else” — we’ll give you the statewide lookup by county.</p>`;
     } else if (q.type === 'text') {
       body = `<label for="txt" class="hint">This is optional.</label><input id="txt" type="text" autocomplete="off" maxlength="40" placeholder="${esc(q.placeholder || '')}" value="${esc(val || '')}">`;
@@ -183,6 +220,7 @@
           <div class="nav">
             ${S.step > 0 ? '<button type="button" class="ghost" data-act="back">← Back</button>' : '<button type="button" class="ghost" data-act="home">← Home</button>'}
             <div class="right">
+              ${canSpeak ? '<button type="button" class="link" data-act="speak">Read aloud</button>' : ''}
               <button type="button" class="link" data-act="skip">Skip</button>
               <button type="submit" id="nextBtn">${S.step === qs.length - 1 ? 'See my plan' : 'Next →'}</button>
             </div>
@@ -193,15 +231,8 @@
 
     const form = document.getElementById('qform');
     form.addEventListener('submit', e => { e.preventDefault(); collect(q); next(); });
-    // Single-choice questions advance on a tap/click, which feels quick on phones.
-    // Keyboard users moving with arrow keys are not jumped ahead (detail === 0).
-    if (q.type === 'one') {
-      form.querySelectorAll('input').forEach(inp => inp.addEventListener('click', e => {
-        if (e.detail === 0) return;
-        collect(q);
-        setTimeout(next, 220);
-      }));
-    }
+    // No auto-advance: older users and anyone with a tremor need to see their choice
+    // and confirm it with Next, rather than being moved on by a stray tap.
     if (q.type === 'many') {
       // "None" / "not sure" style answers clear the others, and vice versa.
       const exclusive = v => v === 'none' || v === 'unsure';
@@ -261,6 +292,7 @@
     const f = facts(a);
     const out = [];
     for (const r of resources) {
+      if (r.only && r.only !== a.region) continue;
       let m = null;
       try { m = r.rule(f, a); } catch (e) { m = null; }
       if (!m) continue;
@@ -280,7 +312,15 @@
     if (r.local === 'lmha' || r.local === 'crisis') {
       const l = g.lmha;
       if (g.id === 'other') return `<div class="local"><strong>Find the center for your county</strong>Use the <a href="${DIRECTORY}" target="_blank" rel="noopener">statewide directory</a> or call 2-1-1.</div>`;
-      return `<div class="local"><strong>For ${esc(g.name)}: ${esc(l.name)}</strong>${l.crisis ? `24/7 crisis &amp; access line: <a class="ph" href="${telHref(l.crisis)}">${esc(l.crisis)}</a> · ` : ''}<a href="${esc(l.url)}" target="_blank" rel="noopener">Website</a></div>`;
+      return `<div class="local"><strong>For ${esc(g.name)}: ${esc(l.name)}</strong>${l.crisis ? `24/7 crisis &amp; access line: <a class="ph" href="${telHref(l.crisis)}">${esc(l.crisis)}</a>${l.crisis2 ? ` or <a class="ph" href="${telHref(l.crisis2)}">${esc(l.crisis2)}</a>` : ''} · ` : ''}<a href="${esc(l.url)}" target="_blank" rel="noopener">Website</a></div>`;
+    }
+    if (r.local === 'aging') {
+      const ag = g.aging || AGING;
+      return `<div class="local"><strong>${g.aging ? 'For ' + esc(g.name) + ': ' : ''}${esc(ag.name)}</strong>Call <a class="ph" href="${telHref(ag.phone)}">${esc(ag.phone)}</a> · Statewide Area Agency on Aging line: <a class="ph" href="tel:18002529240">1-800-252-9240</a> · <a href="${esc(ag.url)}" target="_blank" rel="noopener">Website</a></div>`;
+    }
+    if (r.local === 'meals') {
+      if (g.id === 'tarrant') return `<div class="local"><strong>For Tarrant County: Meals On Wheels of Tarrant County</strong>Call <a class="ph" href="tel:8173360912">817-336-0912</a>. Serves anyone in Tarrant County who is homebound and can’t prepare meals — based on need, not age or income. · <a href="https://mealsonwheels.org" target="_blank" rel="noopener">Website</a></div>`;
+      return `<div class="local"><strong>Find meals near you</strong>Call the Area Agency on Aging at <a class="ph" href="tel:18002529240">1-800-252-9240</a> or 2-1-1.</div>`;
     }
     if (r.local === 'ce') {
       const c = g.ce;
@@ -294,7 +334,7 @@
     const done = !!S.done[r.id];
     const fit = personal && x.lvl === 2;
     return `<article class="card ${fit ? 'fit' : ''} ${done ? 'done' : ''}" id="r-${r.id}">
-      ${personal ? `<span class="badge ${fit ? 'fit' : 'check'}">${fit ? 'Strong match' : 'Worth checking'}</span>` : ''}
+      <div class="badges">${personal ? `<span class="badge ${fit ? 'fit' : 'check'}">${fit ? 'Strong match' : 'Worth checking'}</span>` : ''}${r.only === 'tarrant' ? '<span class="badge local-badge">Tarrant County</span>' : ''}</div>
       <h3>${H(r.title)}</h3>
       ${personal && x.why.length ? `<div class="whyfit"><b>Why this may fit</b><ul>${x.why.map(w => `<li>${H(w)}</li>`).join('')}</ul></div>` : ''}
       <p class="what">${H(r.what)}</p>
@@ -304,6 +344,7 @@
       <div class="contact">
         ${r.phone ? `<span>Call <a class="ph" href="${telHref(r.phone)}">${esc(r.phone)}</a></span>` : ''}
         ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.link || 'Website')} ↗</a>` : ''}
+        ${(r.extra || []).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}
         ${personal ? `<label class="mark"><input type="checkbox" data-done="${r.id}" ${done ? 'checked' : ''}> Done / contacted</label>` : ''}
       </div>
     </article>`;
@@ -323,10 +364,13 @@
     const dx = has(a.cond, 'smi') ? 'a serious mental illness' : 'a mental health condition';
     const who = self ? 'I have' : `I’m calling for ${a.who === 'pro' ? 'a client' : 'someone I care about'}${a.name ? ', ' + a.name + ',' : ''} who has`;
     return `“Hi, ${who} ${dx}. ${situ}${g.id !== 'other' ? ' in ' + g.name : ''}.
-I’d like to ask about an intake for adult mental health services, and whether you can screen for housing help like Supportive Housing Rental Assistance${(a.age === '18-24' || a.age === '25-61') ? ' and Section 811' : ''}.
+I’d like to ask about an intake for adult mental health services, and whether you can screen for housing help like Supportive Housing Rental Assistance${['18-24', '25-59', '60-61'].includes(a.age) ? ' and Section 811' : ''}.
 What do I need to bring, and what is the next step?”
 
-Tips: write down the name of the person you spoke with, the date, and what they said. If you can’t get through, call back — it’s normal to need several tries.${self ? '' : ' With ' + w.n + '’s permission, ask the center to note that you may call on their behalf (a signed release lets staff talk with you).'}`;
+${['60-61', '62-64', '65+'].includes(a.age) ? `Then call the Aging & Disability Resource Center (1-855-937-2372):
+“${self ? 'I’m an older adult with a mental health condition, and I' : 'I’m helping ' + (a.name ? a.name + ', an older adult' : 'an older relative') + ' with a mental health condition. They'} ${(a.adl || []).some(v => v !== 'none') ? 'need help with everyday things at home' : 'need help making ends meet'}. Can we get a full benefits check-up — Medicare savings, SNAP, SSI — and an assessment for help at home?”
+
+` : ''}Tips: write down the name of the person you spoke with, the date, and what they said. If you can’t get through, call back — it’s normal to need several tries.${self ? '' : ' With ' + w.n + '’s permission, ask the center to note that you may call on their behalf (a signed release lets staff talk with you).'}`;
   }
 
   function summaryChips(a) {
@@ -362,6 +406,7 @@ Tips: write down the name of the person you spoke with, the date, and what they 
         <div class="plan-actions">
           <button type="button" class="gold" data-act="copy">Copy plan as text</button>
           <button type="button" class="ghost" data-act="print">Print</button>
+          ${canSpeak ? '<button type="button" class="ghost" data-act="speakplan">Read first steps aloud</button>' : ''}
           <button type="button" class="ghost" data-act="edit">Change my answers</button>
         </div>
       </div>
@@ -404,6 +449,9 @@ Tips: write down the name of the person you spoke with, the date, and what they 
             <li><strong>Keep one phone number and address current</strong> with every program. Missed calls and letters are the top reason people lose their place.</li>
             <li><strong>Be careful with unlicensed boarding homes.</strong> Some take a person’s whole SSI check for poor conditions. Ask to see the city permit or state license, visit in person, and check that medication and meals are handled safely.</li>
             <li><strong>Disability rights apply in housing.</strong> A landlord may need to make a reasonable accommodation — for example, reconsidering a past eviction or record linked to illness.</li>
+            ${f.older60 ? `<li><strong>Review Medicare every year.</strong> Between October 15 and December 7, check that {their} doctors and every medicine are still covered — plans change each year. People with Medicaid or Extra Help can switch more often.</li>
+            <li><strong>Don’t give away money or property to qualify for Medicaid.</strong> Medicaid long-term care looks back 5 years at gifts and can delay coverage. Ask the free Legal Hotline (1-800-622-2520, option 3) about legal options like ABLE accounts, prepaid funerals or a Qualified Income Trust.</li>
+            <li><strong>Ask for accommodations.</strong> Any agency can send large-print letters, speak more slowly, call instead of mailing, or let a family member join the call with permission.</li>`.replace(/\{their\}/g, H('{their}')) : ''}
             <li><strong>Hearing “no” isn’t the end.</strong> Ask why, ask what would change the answer, and ask for the decision in writing so it can be appealed.</li>
           </ul>
         </div>
@@ -490,6 +538,8 @@ Tips: write down the name of the person you spoke with, the date, and what they 
     const doc = e.target.closest('[data-doc]');
     if (doc) { S.docs[doc.dataset.doc] = doc.checked; save(); return; }
 
+    const ts = e.target.closest('[data-ts]');
+    if (ts) { setTextSize(+ts.dataset.ts); return; }
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
@@ -509,6 +559,17 @@ Tips: write down the name of the person you spoke with, the date, and what they 
         next(); break;
       }
       case 'resume': go('questions'); break;
+      case 'speak': {
+        const legend = document.querySelector('legend');
+        const opts = [...document.querySelectorAll('.opt span')].map(x => x.textContent);
+        speak((legend ? legend.textContent + '. ' : '') + (opts.length ? 'Choices: ' + opts.join('. ') + '.' : ''));
+        break;
+      }
+      case 'speakplan': {
+        const steps = [...document.querySelectorAll('.first li')].map((li, i) => `Step ${i + 1}. ${li.querySelector('h3').textContent}. ${li.querySelectorAll('p')[1]?.textContent || ''}`);
+        speak(steps.join(' '));
+        break;
+      }
       case 'edit': S.step = 0; S.finished = false; save(); go('questions'); break;
       case 'copy': copy(planText(), 'Plan copied — paste it into a text, email or note.'); break;
       case 'copyscript': copy(callScript(S.a), 'Script copied.'); break;
