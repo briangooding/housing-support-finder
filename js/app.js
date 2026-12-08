@@ -115,37 +115,18 @@
     focusMain();
   }
 
-  /* Home: say plainly what this is, show what's in the folder, offer a phone number. */
+  /* Home: say plainly what this is, one button, one phone number. */
   function renderHome() {
     const resume = S.step > 0 && !S.finished;
     view.innerHTML = `
     <section class="pad intro">
-      <div>
-        <h1 data-focus>Housing and benefits help for an older adult living with mental illness</h1>
-        <p class="lede">For families and friends in Tarrant County and the rest of Texas. Answer about 20 short questions and you’ll get a list of the programs that fit, why each one fits, who to call and what to say.</p>
-        <p>It takes about five minutes. You can skip any question or answer “not sure.” If the text is hard to read, use A+ at the top of the page.</p>
-        <div class="actions">
-          <button type="button" data-act="start">${resume ? 'Continue the questions' : (S.finished ? 'Open my plan' : 'Start the questions')}</button>
-          ${resume || S.finished ? '<button type="button" class="link" data-act="restart">Start over with new answers</button>' : '<button type="button" class="link" data-act="browse">Or look through every program</button>'}
-        </div>
-        <div class="phonebox">
-          <p>Would you rather talk it through with someone? The Aging &amp; Disability Resource Center helps for free, over the phone, and can fill out applications with you.</p>
-          <p class="big"><a class="ph" href="tel:18559372372">1-855-937-2372</a></p>
-          <p class="fine">For other local help, dial 2-1-1.</p>
-        </div>
+      <h1 data-focus>Housing and benefits help for an older adult living with mental illness</h1>
+      <p class="lede">Answer a few short questions. Get the programs that fit, who to call and what to say.</p>
+      <div class="actions">
+        <button type="button" data-act="start">${resume ? 'Continue' : (S.finished ? 'Open my plan' : 'Start')}</button>
+        ${resume || S.finished ? '<button type="button" class="link" data-act="restart">Start over</button>' : ''}
       </div>
-      <div>
-        <h2>What your plan covers</h2>
-        <ul class="folder-preview">
-          <li data-cat="housing">Places to live: senior apartments, vouchers, supportive housing, assisted living</li>
-          <li data-cat="care">Mental health care, Medicare and Medicaid, memory concerns</li>
-          <li data-cat="money">Income: Social Security, SSI, Medicare savings, VA benefits</li>
-          <li data-cat="daily">Bills, food, meals at home, phones and rides</li>
-          <li data-cat="legal">Powers of attorney, scams, free legal advice</li>
-          <li data-cat="family">Support for you as the caregiver</li>
-        </ul>
-        <p class="fine" style="margin-top:14px">Your answers stay on this device. There’s no account and nothing is sent anywhere.</p>
-      </div>
+      <p class="fine phoneline">Prefer to talk? Call <a class="ph" href="tel:18559372372">1-855-937-2372</a> for free help, or dial 2-1-1.</p>
     </section>`;
   }
 
@@ -357,7 +338,7 @@ Write down who you spoke with, the date and what they told you. If nobody answer
     return out.length ? 'Based on your answers: ' + out.join('; ') + '.' : '';
   }
 
-  /* The plan: three calls to make first, then the folder, tab by tab. */
+  /* The plan: three calls to make first, then every match by topic. */
   function renderPlan() {
     const a = S.a;
     const list = evaluate(a);
@@ -385,24 +366,16 @@ Write down who you spoke with, the date and what they told you. If nobody answer
     <section class="pad plan-head">
       <h1 data-focus>${esc(title)}</h1>
       <p class="basis">${esc(basisLine(a))}</p>
-      <p>${list.length} programs could help. Start with the three calls below. The rest are sorted by topic.</p>
+      <p>${list.length} programs could help. Start with the three calls below.</p>
       <div class="actions plan-actions">
         <button type="button" data-act="print">Print</button>
-        <button type="button" class="ghost" data-act="copy">Copy as text</button>
-        ${canSpeak ? '<button type="button" class="ghost" data-act="speakplan">Read the first three aloud</button>' : ''}
+        <button type="button" class="link" data-act="copy">Copy</button>
+        ${canSpeak ? '<button type="button" class="link" data-act="speakplan">Read aloud</button>' : ''}
         <button type="button" class="link" data-act="edit">Change my answers</button>
       </div>
     </section>
 
     <div class="plan-grid">
-      <aside class="rail">
-        <nav aria-label="Sections of the plan">
-          <a href="#c-first" data-jump="c-first" style="--tab:var(--ink)">Start here</a>
-          ${order.map(c => `<a href="#c-${c}" data-jump="c-${c}" data-cat="${c}">${esc(cats[c])} <span>${byCat[c].length}</span></a>`).join('')}
-          <a href="#c-papers" data-jump="c-papers" data-cat="papers">Papers and phone script</a>
-        </nav>
-      </aside>
-
       <div class="content">
         ${a.safety === 'danger' ? `<div class="safety"><h2>Safety comes first</h2><p>You said ${H('{n}')} may not be safe. Call or text <a class="ph" href="tel:988">988</a> now${g.lmha.crisis ? `, or ${esc(g.lmha.name)} at <a class="ph" href="${telHref(g.lmha.crisis)}">${esc(g.lmha.crisis)}</a>` : ''}. Call 911 if anyone is in immediate danger.</p></div>`
           : a.safety === 'soon' ? `<div class="heads-up"><p>Things are getting harder, so keep these numbers handy: 988 (call or text, any time)${g.lmha.crisis ? ` and ${esc(g.lmha.name)} at <a class="ph" href="${telHref(g.lmha.crisis)}">${esc(g.lmha.crisis)}</a>` : ''}. You can call before it becomes an emergency.</p></div>` : ''}
@@ -553,10 +526,10 @@ Write down who you spoke with, the date and what they told you. If nobody answer
       case 'clear':
         // Two taps instead of a confirm() popup, which some browsers and embedded viewers block.
         if (!clearArmed) {
-          clearArmed = true; btn.textContent = 'Tap again to erase everything';
-          setTimeout(() => { clearArmed = false; btn.textContent = 'Clear my answers'; }, 4000);
+          clearArmed = true; btn.textContent = 'Tap again to erase';
+          setTimeout(() => { clearArmed = false; btn.textContent = 'Clear answers'; }, 4000);
         } else {
-          clearArmed = false; btn.textContent = 'Clear my answers';
+          clearArmed = false; btn.textContent = 'Clear answers';
           S = { a: {}, step: 0, done: {}, docs: {}, finished: false };
           try { localStorage.removeItem(KEY); } catch (err) {}
           toast('All answers erased from this device.');
