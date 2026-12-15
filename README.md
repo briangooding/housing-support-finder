@@ -5,6 +5,12 @@ A free, private, guided web app that helps families, friends and caseworkers fin
 for someone living with a mental illness. It is built first for **older adults in Tarrant County / North Texas**,
 and works statewide for any age.
 
+## Live
+
+https://briangooding.github.io/housing-support-finder/
+
+## What it does
+
 You answer one simple question at a time (about 5 minutes, every question skippable).
 The app then builds a personal plan:
 
@@ -16,7 +22,7 @@ The app then builds a personal plan:
 - **A call script** written from your answers, and a **checklist of papers** to gather
 - **Copy as text** (to text or email family) and **Print**
 
-## Built for older adults
+### Built for older adults
 
 - **Large, readable type** (Atkinson Hyperlegible at 18px), plus an **A / A+ / A++ text-size control** that is remembered.
 - **Read aloud** for every question and for the first steps, using the browser's built-in voice.
@@ -33,7 +39,7 @@ The app then builds a personal plan:
   property-tax exemptions/ceiling/deferral, Adult Protective Services, the Legal Hotline for Texans 60+, BenefitsCheckUp
   and the Friendship Line.
 
-## Tarrant County / North Texas
+### Tarrant County / North Texas
 
 Tarrant County is preselected. Tarrant-only cards appear for Tarrant residents: MHMR of Tarrant County (crisis
 817-335-3022 / 1-800-866-2465), the Aging & Disability Resource Center (855-937-2372), JPS Connection (817-702-1001),
@@ -42,7 +48,7 @@ Tarrant County (817-336-0912), Trinity Metro reduced fares and ACCESS (817-215-8
 exemptions (817-284-4063), Fort Worth Community Action Partners, Tarrant Area Food Bank and NAMI Tarrant County.
 Nearby counties are grouped under North Texas (Pecan Valley Centers, Helen Farabee Centers, NTBHA, LifePath, Denton MHMR).
 
-## What it covers
+### What it covers
 
 | Area | Programs |
 |---|---|
@@ -54,7 +60,21 @@ Nearby counties are grouped under North Texas (Pecan Valley Centers, Helen Farab
 | Legal & planning | Disability Rights Texas, legal aid, fair-housing reasonable accommodations, representative payee, supported decision-making, mental health declaration, TCOOMMI / jail diversion |
 | Family | NAMI Texas (Family-to-Family, HelpLine), Take Time Texas respite, 2-1-1 |
 
-## Why it's built this way
+## How to use
+
+Open the Live link and answer one question at a time (about 5 minutes, every question skippable). The app then builds a personal plan. Answers stay on your device in `localStorage`; **Clear my answers** erases them.
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Or enable GitHub Pages for this branch (Settings → Pages).
+
+## How it's built
+
+### Why it's built this way
 
 - **No build step, no server, no tracking.** Plain HTML/CSS/JS, so it runs from any static host
   (GitHub Pages, Netlify) or straight from the folder. Families describing a loved one's
@@ -69,7 +89,7 @@ Nearby counties are grouped under North Texas (Pecan Valley Centers, Helen Farab
 - **Accessible by default.** Atkinson Hyperlegible font (designed for low vision), 48px+ touch
   targets, real form controls, focus management, reduced-motion support, light and dark mode.
 
-## How it looks, and why
+### How it looks, and why
 
 The design is based on a caseworker's paper resource folder, because that is what
 families already use to sort this kind of help:
@@ -88,15 +108,7 @@ families already use to sort this kind of help:
 - **Plain and quiet:** no animation, gradients, badges or arrows; large, square buttons that
   say exactly what they do; underlined links that always look like links.
 
-## Run it
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000. Or enable GitHub Pages for this branch (Settings → Pages).
-
-## Updating information
+### Updating information
 
 All content lives in **`js/data.js`**:
 
@@ -114,3 +126,7 @@ authorities should be re-checked periodically**: the statewide directory at
 https://resources.hhs.texas.gov/directories/lmha is the authoritative source.
 
 *This guide gives general information, not legal or medical advice, and cannot promise eligibility.*
+
+## Deploy
+
+GitHub Pages serves the `main` branch (Settings → Pages). Pushing to `main` updates the live site.
