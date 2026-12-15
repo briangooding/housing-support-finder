@@ -1,9 +1,6 @@
 # Housing Support Finder
 
-A free, private, guided web app that helps families, friends and caseworkers find
-**subsidized or supportive housing, help at home, mental health care and financial relief in Texas**
-for someone living with a mental illness. It is built first for **older adults in Tarrant County / North Texas**,
-and works statewide for any age.
+Find subsidized housing, help at home, mental health care and financial relief in Texas, built first for older adults in Tarrant County
 
 ## Live
 
